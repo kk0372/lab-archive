@@ -1,20 +1,39 @@
 /* ==========================================================
-   RF-01 / OBSERVATION VIEW (메인) — 리디자인 STEP 1
-   관찰 화면(전체) + 오른쪽에 떠 있는 유리 패널
+   RF-01 / OBSERVATION SHELL — 리디자인 STEP 1~5
+   관찰 화면(전체, 고정) + 오른쪽에 떠 있는 유리 패널(고정)
+   페이지 내용(.rf-page)은 그 사이, 패널 왼쪽 영역에서 스크롤됨
    ========================================================== */
 
-.rf-obs {
-  position: relative;
+/* 메인: 내용 없이 한 화면 (스크롤 없음) */
+.rf-home {
   height: 100vh;
   height: 100svh;
-  overflow: hidden;
 }
 
 /* ── 관찰 화면 ── */
 .rf-view {
-  position: absolute;
+  position: fixed;
   inset: 0;
+  z-index: 0;
   background: var(--obs-view);
+  transition: opacity 600ms var(--ease-out);
+}
+
+/* 다른 페이지: 접시는 흐리게 뒤에 깔림 */
+.rf-view.is-behind .rf-dish {
+  opacity: 0.14;
+  transition: opacity 600ms var(--ease-out);
+}
+
+/* ── 페이지 내용: 관찰 화면 위, 패널 왼쪽 ── */
+.rf-page {
+  position: relative;
+  z-index: 1;
+}
+@media (min-width: 821px) {
+  html.rf-shell .rf-page {
+    padding-right: calc(var(--panel-w) + var(--panel-gap));
+  }
 }
 
 /* 접시가 놓이는 영역: 패널에 가려지지 않는 왼쪽 부분 */
@@ -30,6 +49,7 @@
 
 .rf-dish {
   position: relative;
+  transition: opacity 600ms var(--ease-out);
   width: min(68svh, 78%);
   aspect-ratio: 1;
   border-radius: 50%;
@@ -55,8 +75,8 @@
 
 /* ── 유리 패널 ── */
 .rf-panel {
-  position: absolute;
-  z-index: 2;
+  position: fixed;
+  z-index: 7900;   /* 페이지 내용 위, 전체 인덱스(7950)·메뉴바(7990)·HUD(8000) 아래 */
   top: var(--panel-gap);
   right: var(--panel-gap);
   bottom: var(--panel-gap);
@@ -195,24 +215,29 @@
   font-weight: 600;
 }
 
-/* ── 폰: 관찰 화면 위, 패널 아래 (STEP 6에서 아래에서 올라오는 시트로 다듬음) ── */
+/* ── 폰 (STEP 6에서 아래에서 올라오는 시트로 다듬음) ──
+   메인: 관찰 화면 위, 패널 아래로 이어짐
+   다른 페이지: 패널 숨김 → 위쪽 INDEX 버튼으로 이동 */
 @media (max-width: 820px) {
-  .rf-obs {
-    height: auto;
-    overflow: visible;
-  }
-  .rf-view {
-    position: relative;
-    height: 62svh;
-  }
   .rf-view__stage {
     right: 0;
+    bottom: auto;
+    height: 62svh;
+  }
+  /* 임시: 패널 높이만큼 스크롤 자리를 비워 둠 (STEP 6에서 시트로 바꾸면 없앰) */
+  html.rf-shell-home .rf-home {
+    height: calc(62svh + 720px);
   }
   .rf-panel {
-    position: relative;
-    inset: auto;
+    position: absolute;
+    top: calc(62svh - var(--sp-6));
+    bottom: auto;
+    left: var(--gutter);
+    right: var(--gutter);
     width: auto;
-    margin: calc(-1 * var(--sp-6)) var(--gutter) var(--sp-6);
+  }
+  html:not(.rf-shell-home) .rf-panel {
+    display: none;
   }
 }
 

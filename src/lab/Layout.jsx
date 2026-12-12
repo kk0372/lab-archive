@@ -3,6 +3,7 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import HudFrame from './components/HudFrame.jsx'
 import Cursor from './components/Cursor.jsx'
 import Menu from './components/Menu.jsx'
+import ObsShell from './components/ObsShell.jsx'
 import './layout.css'
 import { startSmoothScroll, getLenis } from './smooth.js'
 
@@ -27,6 +28,12 @@ function labelFor(pathname) {
   if (p) return `${p.no}. ${p.title}`
   if (pathname.startsWith('/admin')) return '00. Admin'
   return '404. No record'
+}
+
+/* 패널에서 어둡게 표시할 메뉴 (상세 화면이면 그 목록의 메뉴) */
+function selectedFor(pathname) {
+  const p = PAGES.find((x) => pathname === x.path || pathname.startsWith(x.path + '/'))
+  return p ? p.path : null
 }
 
 const TransitionContext = createContext(null)
@@ -112,11 +119,14 @@ export default function Layout() {
     return () => clearTimeout(t)
   }, [location.pathname])
 
-  /* 관찰 화면 + 유리 패널 구성 (지금은 메인만. STEP 5에서 모든 페이지로 넓힘) */
-  const shell = location.pathname === '/'
+  /* 관찰 화면 + 유리 패널 구성: 관리 화면만 빼고 모든 페이지 */
+  const home = location.pathname === '/'
+  const shell = !location.pathname.startsWith('/admin')
   useEffect(() => {
-    document.documentElement.classList.toggle('rf-shell', shell)
-  }, [shell])
+    const html = document.documentElement
+    html.classList.toggle('rf-shell', shell)
+    html.classList.toggle('rf-shell-home', shell && home)
+  }, [shell, home])
 
   useEffect(() => () => clearTimeout(coverTimer.current), [])
   useEffect(() => startSmoothScroll(), [])
@@ -132,7 +142,11 @@ export default function Layout() {
         label={labelFor(location.pathname)}
       />
 
-      <Outlet />
+      {shell && <ObsShell home={home} selected={selectedFor(location.pathname)} />}
+
+      <div className="rf-page">
+        <Outlet />
+      </div>
 
       {phase !== 'idle' && (
         <div key={seq} className={`rf-transit is-${phase}`} aria-hidden="true">
