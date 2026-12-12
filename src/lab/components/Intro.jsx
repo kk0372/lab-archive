@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import './intro.css'
 
 /* ──────────────────────────────────────────────
@@ -220,7 +221,8 @@ export default function Intro() {
     .filter(Boolean)
     .join(' ')
 
-  return (
+  /* 페이지 틀(.rf-page) 밖, body에 바로 그림: 패널 위를 덮어야 해서 */
+  return createPortal(
     <div
       ref={rootRef}
       className={cls}
@@ -309,6 +311,7 @@ export default function Intro() {
           {STATUS[0][1]}
         </span>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

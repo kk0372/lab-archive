@@ -29,6 +29,10 @@
 .rf-page {
   position: relative;
   z-index: 1;
+  /* 페이지들은 화면 너비 대신 이 틀의 폭을 기준으로 배치를 바꿈 (@container rf-page).
+     ⚠️ 이 틀 안에서는 position: fixed가 화면이 아니라 이 틀 기준이 됨
+        → 화면에 고정할 것(인트로·렌즈·진행선)은 createPortal로 body에 그림 */
+  container: rf-page / inline-size;
 }
 @media (min-width: 821px) {
   html.rf-shell .rf-page {

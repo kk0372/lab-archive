@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import './lens.css'
 
 /* ── 조절 손잡이 ── */
@@ -215,9 +216,11 @@ export default function Lens({ rootRef, id, onFound }) {
     }
   }, [id, rootRef])
 
-  return (
+  // body에 바로 그림 (페이지 틀 .rf-page 안에서는 fixed가 화면 기준이 아니게 됨)
+  return createPortal(
     <div ref={ringRef} className="rf-lens" aria-hidden="true">
       <i />
-    </div>
+    </div>,
+    document.body,
   )
 }

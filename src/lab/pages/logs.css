@@ -17,7 +17,7 @@
   gap: var(--sp-3);
 }
 .rf-logs__title {
-  font-size: clamp(2.75rem, 10vw, 8rem);
+  font-size: clamp(2.75rem, 10cqi, 8rem);
   margin-top: var(--sp-5);
 }
 
@@ -132,7 +132,7 @@
 }
 .rf-day__stamp b {
   font-family: var(--font-display);
-  font-size: clamp(2.25rem, 4.6vw, 4.25rem);
+  font-size: clamp(2.25rem, 4.6cqi, 4.25rem);
   font-stretch: var(--display-stretch);
   font-weight: var(--display-weight);
   letter-spacing: -0.02em;
@@ -353,7 +353,7 @@
 }
 
 /* ── 좁은 화면 ── */
-@media (max-width: 900px) {
+@container rf-page (max-width: 900px) {
   .rf-day__stamp {
     grid-column: 1 / -1;
     position: static;
@@ -365,7 +365,7 @@
   }
 }
 
-@media (max-width: 600px) {
+@container rf-page (max-width: 600px) {
   .rf-logs__top > :last-child {
     display: none;
   }

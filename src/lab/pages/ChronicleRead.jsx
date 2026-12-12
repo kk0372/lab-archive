@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
+import { createPortal } from 'react-dom'
 import { TLink, useGo } from '../Layout.jsx'
 import {
   fetchPost,
@@ -155,9 +156,13 @@ function Reader({ post, owner, unlocked }) {
 
   return (
     <>
-      <div className="rf-read__progress" ref={barRef} aria-hidden="true">
-        <i />
-      </div>
+      {/* 맨 위 진행선: body에 바로 그림 (페이지 틀 .rf-page 밖) */}
+      {createPortal(
+        <div className="rf-read__progress" ref={barRef} aria-hidden="true">
+          <i />
+        </div>,
+        document.body,
+      )}
 
       <div className="rf-read__grid">
         {/* ── 왼쪽: 읽기 설정 + 기록표 ── */}

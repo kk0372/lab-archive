@@ -23,7 +23,7 @@ const ph = {
     paddingBottom: 'calc(var(--hud-veil-height) + var(--sp-2))',
   },
   top: { display: 'flex', justifyContent: 'space-between', gap: 'var(--sp-3)' },
-  title: { fontSize: 'clamp(2.5rem, 9vw, 7rem)', marginBlock: 'var(--sp-5) var(--sp-3)' },
+  title: { fontSize: 'clamp(2.5rem, 9cqi, 7rem)', marginBlock: 'var(--sp-5) var(--sp-3)' },
 }
 
 /* 임시 페이지: 각 페이지를 만들 때마다 진짜로 교체 */

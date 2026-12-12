@@ -18,7 +18,7 @@
 }
 
 .rf-vis__title {
-  font-size: clamp(2.75rem, 10vw, 8rem);
+  font-size: clamp(2.75rem, 10cqi, 8rem);
   margin-top: var(--sp-5);
 }
 
@@ -354,7 +354,7 @@
 }
 
 /* ── 좁은 화면 ── */
-@media (max-width: 600px) {
+@container rf-page (max-width: 600px) {
   .rf-vis__top > :last-child {
     display: none;
   }
