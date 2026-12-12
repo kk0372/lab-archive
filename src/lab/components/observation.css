@@ -215,3 +215,74 @@
     margin: calc(-1 * var(--sp-6)) var(--gutter) var(--sp-6);
   }
 }
+
+/* ── 상태: 패널 줄 (액체에 커서를 올리면 바뀜, STEP 4) ── */
+.rf-subject {
+  margin-inline: -8px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  transition: background-color var(--dur-fast);
+}
+.rf-subject.is-on {
+  background: rgba(var(--ink-rgb), 0.07);
+}
+.rf-subject.is-on[data-subject='evie'] {
+  background: rgba(var(--evie-rgb), 0.22);
+}
+.rf-subject__state .rf-mono {
+  letter-spacing: 0.06em;
+}
+
+/* ── 상태 칩: 커서 옆 ── */
+.rf-statuschip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 8800;          /* HUD(8000) 위, 이비의 빛(9000)·커서(9500) 아래 */
+  pointer-events: none;
+  will-change: transform;
+}
+.rf-statuschip__body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 22px 0 0 22px;  /* 커서 원과 겹치지 않게 오른쪽 아래로 */
+  padding: 8px 12px 9px 10px;
+  border-left: 2px solid var(--ink);
+  border-radius: 2px 6px 6px 2px;
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(12px) saturate(1.15);
+  backdrop-filter: blur(12px) saturate(1.15);
+  box-shadow: 0 10px 24px -16px rgba(var(--ink-rgb), 0.45);
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity 220ms var(--ease-out),
+    transform 220ms var(--ease-out);
+}
+.rf-statuschip__body--evie {
+  border-left-color: rgb(var(--evie-rgb));
+}
+.rf-statuschip.is-on .rf-statuschip__body {
+  opacity: 1;
+  transform: none;
+}
+.rf-statuschip__head {
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--ink);
+}
+.rf-statuschip__note {
+  font-size: var(--fs-small);
+  color: var(--ink-60);
+}
+
+/* 터치 기기: 칩 없음 (커서가 없음) */
+@media (hover: none), (pointer: coarse) {
+  .rf-statuschip {
+    display: none;
+  }
+}

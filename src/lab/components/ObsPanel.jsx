@@ -1,5 +1,6 @@
 import { PAGES, TLink } from '../Layout.jsx'
 import { useCounts, countLabel } from '../data/api.js'
+import { STATUS } from '../data/status.js'
 
 /* ──────────────────────────────────────────────
    오른쪽 유리 패널: 이름 · 샘플 목록(메뉴) · 상태값
@@ -24,12 +25,10 @@ function obsNo() {
   }
 }
 
-export const SUBJECTS = [
-  { code: 'S-01', name: '서예온', kind: 'yeon' },
-  { code: 'S-02', name: '이비', kind: 'evie' },
-]
+const SUBJECT_IDS = ['yeon', 'evie']
 
-export default function ObsPanel({ selected = null }) {
+/* hover: 접시에서 커서가 올라간 액체의 상태 (readStatus 결과) 또는 null */
+export default function ObsPanel({ selected = null, hover = null }) {
   const counts = useCounts()
 
   return (
@@ -74,13 +73,23 @@ export default function ObsPanel({ selected = null }) {
           <span className="rf-stat__caption">관찰 횟수</span>
         </div>
         <ul className="rf-subjects">
-          {SUBJECTS.map((s) => (
-            <li key={s.code} className="rf-subject" data-subject={s.kind}>
-              <i className={`rf-subject__swatch rf-subject__swatch--${s.kind}`} aria-hidden="true" />
-              <span className="rf-subject__code rf-mono">({s.code})</span>
-              <span className="rf-subject__state">{s.name}</span>
-            </li>
-          ))}
+          {SUBJECT_IDS.map((id) => {
+            const t = STATUS[id]
+            const on = hover?.id === id
+            return (
+              <li key={id} className={`rf-subject${on ? ' is-on' : ''}`} data-subject={id}>
+                <i className={`rf-subject__swatch rf-subject__swatch--${id}`} aria-hidden="true" />
+                <span className="rf-subject__code rf-mono">({t.code})</span>
+                <span className="rf-subject__state">
+                  {on ? (
+                    <span className="rf-mono">: {hover.label}</span>
+                  ) : (
+                    t.name
+                  )}
+                </span>
+              </li>
+            )
+          })}
         </ul>
       </footer>
     </aside>

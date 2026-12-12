@@ -46,6 +46,7 @@ const CONFIG = {
   dropMagnify: 0.8,       // 안쪽 확대 (작을수록 크게 확대)
   dropPace: [2600, 7000], // 다음 목적지를 고르는 간격 (ms, 최소·최대)
   dropCuriosity: 0.3,     // 커서 쪽으로 다가오는 정도 (0 = 무시)
+  cursorHit: 22,          // 커서 판정 반지름 (px). 커서 바깥 원(cursor.css --ring-size의 절반)과 맞춤
 
   // 커서 (끈적한 느낌)
   mouseRadius: 0.11,      // 커서 자리에 파이는 구멍 크기
@@ -56,6 +57,24 @@ const CONFIG = {
 }
 
 const rgb = (r, g, b) => new THREE.Vector3(r / 255, g / 255, b / 255)
+const sminJs = (a, b, k) => {
+  const h = Math.min(1, Math.max(0, 0.5 + (0.5 * (b - a)) / k))
+  return b + (a - b) * h - k * h * (1 - h)
+}
+
+/* 셰이더의 예온 액체 모양을 JS로 옮긴 것 (커서가 액체 위인지 판정용).
+   커서 구멍·밀림은 빼고 "원래 액체가 있는 자리"로 판정함
+   x, y: 접시 가운데 기준 px (y는 위쪽이 +) / R: 벽 반지름 px */
+function liquidAt(x, y, t, R) {
+  let d = 1e5
+  for (let i = 0; i < 5; i++) {
+    const cx = Math.sin(t * (0.7 + i * 0.13) + i * 1.7) * R * CONFIG.blobRange
+    const cy = Math.cos(t * (0.6 + i * 0.11) + i * 2.3) * R * CONFIG.blobRange
+    const r = R * (CONFIG.blobSize - i * CONFIG.blobShrink)
+    d = sminJs(d, Math.hypot(x - cx, y - cy) - r, R * CONFIG.blobMerge)
+  }
+  return Math.max(d, Math.hypot(x, y) - R)
+}
 const rand = (a, b) => a + Math.random() * (b - a)
 
 /* ── 셰이더 ── */
@@ -230,8 +249,11 @@ void main() {
 }
 `
 
-export default function DishLiquid() {
+/* onHover(id | null): 커서가 올라간 액체가 바뀔 때만 불림 ('yeon' | 'evie' | null) */
+export default function DishLiquid({ onHover }) {
   const canvasRef = useRef(null)
+  const hoverRef = useRef(onHover)
+  hoverRef.current = onHover
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -402,6 +424,29 @@ export default function DishLiquid() {
       if (!e.relatedTarget) mouse.target = 0
     }
 
+    /* ── 커서가 어느 액체 위에 있는지 (이비 방울이 먼저) ── */
+    let hovered = null
+    // 커서 바깥 원 반지름: CSS 값을 읽고, 없으면 CONFIG 값
+    const ringPx = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ring-size'))
+    const hitR = ringPx > 0 ? ringPx / 2 : CONFIG.cursorHit
+    const setHovered = (id) => {
+      if (id === hovered) return
+      hovered = id
+      hoverRef.current?.(id)
+    }
+    const checkHover = () => {
+      if (mouse.target < 1) return setHovered(null)
+      const W = box.clientWidth
+      const H = box.clientHeight
+      const dpr = uniforms.uDpr.value
+      const [dx, dy, dr] = [drop.x, drop.y, uniforms.uDrop.value.z / dpr]
+      // 커서 바깥 원이 액체에 닿으면 "위에 있음"으로 봄
+      if (Math.hypot(mouse.x - dx, mouse.y - dy) < dr + hitR) return setHovered('evie')
+      const R = Math.min(W, H) / 2 - CONFIG.wallInset
+      const d = liquidAt(mouse.x - W / 2, H / 2 - mouse.y, uniforms.uTime.value, R)
+      setHovered(d < hitR ? 'yeon' : null)
+    }
+
     /* ── 이비 방울 (예측할 수 없게 + 커서 쪽으로 다가옴) ── */
     const drop = { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, k: 4, next: 0, ready: false }
 
@@ -439,7 +484,11 @@ export default function DishLiquid() {
 
       let tx = drop.tx
       let ty = drop.ty
-      if (mouse.amt > 0.01) {
+      if (hovered === 'evie') {
+        // 커서가 닿으면 도망가지 않고 커서 밑에 머묾 (호기심)
+        tx = mouse.x
+        ty = mouse.y
+      } else if (mouse.amt > 0.01) {
         tx += (mouse.sx - tx) * CONFIG.dropCuriosity * mouse.amt
         ty += (mouse.sy - ty) * CONFIG.dropCuriosity * mouse.amt
       }
@@ -497,6 +546,7 @@ export default function DishLiquid() {
       uniforms.uTime.value += dt * CONFIG.speed
       stepMouse(dt)
       stepDrop(now, dt)
+      checkHover()
       render()
     }
 
@@ -534,6 +584,7 @@ export default function DishLiquid() {
       io.disconnect()
       window.removeEventListener('pointermove', onMove)
       document.removeEventListener('mouseout', onOut)
+      if (hovered) hoverRef.current?.(null)
       texture.dispose()
       geometry.dispose()
       material.dispose()
