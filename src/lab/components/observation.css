@@ -1,0 +1,206 @@
+/* ==========================================================
+   RF-01 / OBSERVATION VIEW (메인) — 리디자인 STEP 1
+   관찰 화면(전체) + 오른쪽에 떠 있는 유리 패널
+   ========================================================== */
+
+.rf-obs {
+  position: relative;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+}
+
+/* ── 관찰 화면 ── */
+.rf-view {
+  position: absolute;
+  inset: 0;
+  background: var(--obs-view);
+}
+
+/* 접시가 놓이는 영역: 패널에 가려지지 않는 왼쪽 부분 */
+.rf-view__stage {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: calc(var(--panel-w) + var(--panel-gap));
+  display: grid;
+  place-items: center;
+}
+
+.rf-dish {
+  position: relative;
+  width: min(68svh, 78%);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1.5px solid var(--ink-40);
+}
+.rf-dish__rim {
+  position: absolute;
+  inset: 10px;
+  border-radius: 50%;
+  border: 1px solid var(--ink-20);
+}
+
+/* ── 유리 패널 ── */
+.rf-panel {
+  position: absolute;
+  z-index: 2;
+  top: var(--panel-gap);
+  right: var(--panel-gap);
+  bottom: var(--panel-gap);
+  width: var(--panel-w);
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--glass-radius);
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-edge);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.15);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.15);
+  box-shadow: 0 24px 60px -36px rgba(var(--ink-rgb), 0.35);
+}
+
+.rf-panel__zone {
+  padding: var(--sp-4) clamp(20px, 2vw, 28px);
+  border-bottom: 1px solid var(--ink-10);
+}
+.rf-panel__zone:last-child {
+  border-bottom: 0;
+}
+
+/* 이름 */
+.rf-panel__head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.rf-panel__title {
+  font-family: var(--font-display);
+  font-stretch: var(--display-stretch);
+  font-weight: var(--display-weight);
+  font-size: clamp(2.5rem, 4.4vw, 4.25rem);
+  line-height: 0.9;
+  letter-spacing: var(--tracking-display);
+  color: var(--ink);
+}
+
+/* 샘플 목록 */
+.rf-panel__samples {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-block: var(--sp-3);
+}
+.rf-samples {
+  list-style: none;
+}
+.rf-sample {
+  display: grid;
+  grid-template-columns: 2.2em 1fr auto;
+  align-items: baseline;
+  gap: var(--sp-3);
+  padding: 0.85em 12px;
+  margin-inline: -12px;
+  border-radius: 4px;
+  border-bottom: 1px solid var(--ink-10);
+  transition: background-color var(--dur-fast), color var(--dur-fast);
+}
+.rf-samples li:last-child .rf-sample {
+  border-bottom-color: transparent;
+}
+.rf-sample__no,
+.rf-sample__meta {
+  font-size: var(--fs-label);
+  letter-spacing: 0.08em;
+  color: var(--ink-40);
+}
+.rf-sample__name {
+  font-size: clamp(1.125rem, 1.6vw, 1.5rem);
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+.rf-sample:hover {
+  background: rgba(var(--ink-rgb), 0.06);
+}
+.rf-sample.is-selected {
+  background: var(--sample-on);
+  color: var(--paper);
+  border-bottom-color: transparent;
+}
+.rf-sample.is-selected .rf-sample__no,
+.rf-sample.is-selected .rf-sample__meta {
+  color: rgba(238, 241, 238, 0.6);
+}
+
+/* 상태값 */
+.rf-panel__status {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--sp-3);
+  align-items: stretch;
+}
+.rf-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-right: var(--sp-3);
+  border-right: 1px solid var(--ink-10);
+}
+.rf-stat__value {
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.1;
+}
+.rf-stat__caption {
+  font-size: var(--fs-small);
+  color: var(--ink-60);
+}
+.rf-subjects {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--sp-2);
+}
+.rf-subject {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--fs-small);
+}
+.rf-subject__swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid var(--ink);
+}
+.rf-subject__swatch--evie {
+  background: rgb(var(--evie-rgb));
+  border-color: var(--ink-40);
+}
+.rf-subject__code {
+  font-weight: 600;
+}
+
+/* ── 폰: 관찰 화면 위, 패널 아래 (STEP 6에서 아래에서 올라오는 시트로 다듬음) ── */
+@media (max-width: 820px) {
+  .rf-obs {
+    height: auto;
+    overflow: visible;
+  }
+  .rf-view {
+    position: relative;
+    height: 62svh;
+  }
+  .rf-view__stage {
+    right: 0;
+  }
+  .rf-panel {
+    position: relative;
+    inset: auto;
+    width: auto;
+    margin: calc(-1 * var(--sp-6)) var(--gutter) var(--sp-6);
+  }
+}

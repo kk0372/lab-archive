@@ -135,4 +135,14 @@ api.js 주요 함수: `fetchStubs, fetchPosts, fetchSection, fetchPost, unlockCl
 - ✅ 2-5-B 렌즈 (PC 마우스 / 폰 길게 누르기, 발견 개수 ANOMALIES)
 - ✅ SUBJECT 보정 (부드러운 스크롤, 왼쪽 칸 drift)`. 이제 **SUBJECT 01·02 완료**
 - ⬜ PHASE 2 남은 것: 2-6 INTERACTION → 2-7 이스터에그
+  - **2-7 메모 (상태값 이스터에그, 2026-12-12 결정)**
+    - 기본 상태: 액체에 마우스를 올리면 칩 + 패널 줄에 `(S-01) : STABLE` / `(S-02) : ANOMALY`
+    - DEVIATION 깜빡임: 이비 방울이 예온 액체에 가까워지면 S-01이 아주 잠깐 `DEVIATION`으로 바뀌었다가 `STABLE`로 돌아옴 (감정을 '측정 오차'로 덮는 설정)
+    - FROG: 아주 드물게(예: 2%) S-02가 `(S-02) : FROG (분류 보류)`, 아랫줄 `재측정 필요`로 바뀜. 인트로의 개구리 실루엣(`/?intro=frog`)과 같은 모티프
+    - ⚠️ 리디자인 때 준비할 것: 상태 문구를 컴포넌트에 직접 쓰지 말고 **작은 상태 표(데이터) 하나**에서 읽게 만들 것. 그래야 2-7에서는 표에 드문 경우만 추가하면 됨
+    - 디자인 참고: Figma `RAINFROG_01 — Redesign` 파일의 `v2 State — Hover S-01` 프레임
+- 🔄 **리디자인 (branch `redesign`, 2026-12-12 시작)**: 관찰 화면(전체) + 오른쪽 유리 패널. 제미니 작업은 `git stash`의 `gemini-redesign`에 보관
+  - 단계: ✅ STEP 1 뼈대(`ObsPanel.jsx`, `observation.css`) · ✅ STEP 2 HUD 재배치(`html.rf-shell`, REC·×40·축척·DAY) · ⬜ STEP 3 접시 액체 · ⬜ STEP 4 hover 상태값 · ⬜ STEP 5 메뉴 선택 + 초점 전환 · ⬜ STEP 6 폰·정리
+    - STEP 6 할 일: 창 높이가 낮으면 패널의 OBS / S-01·S-02 칸이 패널 밑으로 넘침 → 상태값 칸은 항상 패널 안에 남게 (샘플 목록 쪽이 줄어들도록). 작은 화면에서 HUD 아래 글씨가 빡빡한 건 감수
+  - **결정 (2026-12-12): 패널은 모든 페이지에 남김 (B안).** 메뉴를 누르면 패널은 그대로, 관찰 화면 안에서 페이지가 열림. 기존 페이지들은 관찰 화면 폭에 맞게 전부 다시 배치해야 함 (STEP 5). 지금 `shell`은 메인(`/`)만 켜져 있음 → STEP 5에서 모든 페이지로 넓힘
 - ⬜ PHASE 3 정리: 옛 파일 삭제 (`App.jsx`, Tailwind 등. `src/supabase.js`는 유지)

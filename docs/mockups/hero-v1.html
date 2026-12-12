@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>RF-01 · Hero mockup v1 (Specimen plate)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=JetBrains+Mono:wght@300..600&display=swap" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+<style>
+/* ==========================================================
+   RF-01 / HERO MOCKUP v1 — "SPECIMEN PLATE"
+   기존 토큰을 그대로 쓰고, 대비만 한 단계 올렸다.
+   ========================================================== */
+:root {
+  --ink-rgb: 31, 77, 63;            /* 예온 #1F4D3F — 선·라벨 */
+  --ink: rgb(var(--ink-rgb));
+  --ink-deep: #10291F;              /* 대비용: 타이틀·번호 원 */
+  --ink-60: rgba(var(--ink-rgb), .6);
+  --ink-40: rgba(var(--ink-rgb), .4);
+  --ink-20: rgba(var(--ink-rgb), .2);
+  --ink-10: rgba(var(--ink-rgb), .1);
+  --evie-rgb: 140, 214, 176;        /* 이비 */
+  --evie: #CFE3D4;
+  --paper: #EEF1EE;
+  --paper-light: #F6F8F5;
+  --alert: #B4483C;
+
+  --font-display: 'Archivo', 'Pretendard Variable', sans-serif;
+  --font-sans: 'Pretendard Variable', Pretendard, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --gutter: clamp(14px, 2.4vw, 36px);
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+/* 종이 노이즈 (기존 0.07 유지) */
+body::before {
+  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 50;
+  opacity: .07; mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+a { color: inherit; text-decoration: none; }
+.mono { font-family: var(--font-mono); font-size: 11px; letter-spacing: .08em; }
+
+/* ── 시트 바깥 (십자 표시) ── */
+.page { min-height: 100svh; padding: var(--gutter); display: grid; }
+.sheet {
+  position: relative;
+  border: 1px solid var(--ink);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-height: calc(100svh - var(--gutter) * 2);
+}
+.cross { position: absolute; width: 17px; height: 17px; pointer-events: none; }
+.cross::before, .cross::after { content: ''; position: absolute; background: var(--ink); }
+.cross::before { left: 8px; top: 0; width: 1px; height: 17px; }
+.cross::after  { top: 8px; left: 0; height: 1px; width: 17px; }
+.cross i { position: absolute; inset: 4px; border: 1px solid var(--ink); border-radius: 50%; }
+.cross.tl { left: -9px; top: -9px; } .cross.tr { right: -9px; top: -9px; }
+.cross.bl { left: -9px; bottom: -9px; } .cross.br { right: -9px; bottom: -9px; }
+
+/* ── 왼쪽 세로 타이틀 ── */
+.spine {
+  grid-row: 1 / 4;
+  border-right: 1px solid var(--ink);
+  display: flex; align-items: flex-end; justify-content: center;
+  padding: 18px clamp(10px, 1.4vw, 20px);
+  position: relative;
+  overflow: hidden;
+}
+.spine__title {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-family: var(--font-display);
+  font-stretch: 66%;
+  font-weight: 640;
+  line-height: .78;
+  letter-spacing: -.015em;
+  color: var(--ink-deep);
+  white-space: nowrap;
+  font-size: 120px;           /* JS가 높이에 맞춰 다시 계산 */
+}
+.spine__title span { color: transparent; -webkit-text-stroke: 1.2px var(--ink-deep); }
+.spine__caption {
+  position: absolute; top: 18px; left: 50%;
+  writing-mode: vertical-rl;
+  transform: translateX(-50%);
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: .32em;
+  color: var(--ink-60);
+}
+
+/* ── 위/아래 띠 ── */
+.strip {
+  display: flex; align-items: center; justify-content: space-between; gap: 20px;
+  padding: 12px 20px;
+  color: var(--ink-60);
+}
+.strip--top { border-bottom: 1px solid var(--ink); }
+.strip--bottom { border-top: 1px solid var(--ink); }
+.strip b { color: var(--ink-deep); font-weight: 600; }
+.live { display: inline-block; width: 6px; height: 6px; border-radius: 50%;
+  background: var(--ink-deep); margin-left: 8px; vertical-align: 1px;
+  animation: blink 2s steps(1) infinite; }
+@keyframes blink { 50% { opacity: .15; } }
+.who { display: flex; gap: 22px; color: var(--ink); }
+.who span { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; }
+.sw { width: 11px; height: 11px; border-radius: 50%; border: 1px solid var(--ink); }
+.sw--evie { background: rgb(var(--evie-rgb)); border-color: rgba(var(--ink-rgb), .5); }
+.statement { font-size: 13px; color: var(--ink-60); }
+
+/* ── 가운데 무대 ── */
+.stage { position: relative; min-height: 560px; overflow: hidden; }
+.plate { position: absolute; inset: 0; pointer-events: none; }
+.stage__lines, .stage canvas { position: absolute; pointer-events: none; }
+.stage__lines { inset: 0; width: 100%; height: 100%; overflow: visible; }
+.stage canvas { opacity: 0; transition: opacity 1.2s var(--ease-out) .9s; }
+.is-ready .stage canvas { opacity: 1; }
+
+/* 페트리 접시 선 그리기 (페이지 열릴 때 한 번) */
+.draw { stroke-dasharray: var(--len, 2000); stroke-dashoffset: var(--len, 2000);
+  transition: stroke-dashoffset 1.4s var(--ease-out); }
+.is-ready .draw { stroke-dashoffset: 0; }
+
+/* 메모 (예온의 손글씨 대신 작은 명조) */
+.note {
+  position: absolute; max-width: 15em;
+  font-size: 13px; line-height: 1.6; color: var(--ink-deep);
+  font-weight: 500;
+}
+.note small { display: block; margin-top: 6px; padding-top: 4px;
+  border-top: 1px dotted var(--ink-40); color: var(--ink-40);
+  font-family: var(--font-mono); font-size: 9px; letter-spacing: .1em; text-align: right; }
+
+/* ── 설명선 = 메뉴 ── */
+.callout {
+  position: absolute;
+  display: grid; grid-template-columns: auto 1fr; column-gap: 10px; row-gap: 3px;
+  align-items: center;
+  padding: 6px 8px 6px 6px;
+  border-radius: 3px;
+  transition: background-color .25s, color .25s;
+}
+.callout__no {
+  grid-row: 1 / 3;
+  width: 22px; height: 22px; border-radius: 50%;
+  background: var(--ink-deep); color: var(--paper);
+  display: grid; place-items: center;
+  font-family: var(--font-mono); font-size: 10px; font-weight: 600;
+  align-self: start; margin-top: 2px;
+}
+.callout__title {
+  font-family: var(--font-display); font-stretch: 72%; font-weight: 640;
+  font-size: clamp(20px, 1.9vw, 30px); line-height: 1; letter-spacing: -.005em;
+  color: var(--ink-deep);
+}
+.callout__sub { font-size: 12px; color: var(--ink-60); font-variant-numeric: tabular-nums; }
+.callout__sub .mono { font-size: 10px; }
+.callout.is-right { text-align: right; grid-template-columns: 1fr auto; }
+.callout.is-right .callout__no { grid-column: 2; grid-row: 1 / 3; }
+.callout.is-right .callout__title, .callout.is-right .callout__sub { grid-column: 1; }
+.callout:hover, .callout:focus-visible { background: var(--ink-deep); outline: none; }
+.callout:hover .callout__title, .callout:focus-visible .callout__title { color: var(--paper); }
+.callout:hover .callout__sub, .callout:focus-visible .callout__sub { color: rgba(238,241,238,.7); }
+.callout:hover .callout__no, .callout:focus-visible .callout__no { background: var(--paper); color: var(--ink-deep); }
+.callout:focus-visible { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--ink-deep); }
+
+.leader { fill: none; stroke: var(--ink); stroke-width: 1; stroke-dasharray: 2 3; transition: stroke-dasharray .2s; }
+.leader.is-on { stroke-dasharray: none; stroke: var(--ink-deep); }
+.anchor { fill: var(--paper); stroke: var(--ink-deep); stroke-width: 1.2; }
+
+.c1 { right: 3%; top: 9%; }
+.c2 { right: 3%; bottom: 11%; }
+.c3 { right: 3%; top: 47%; transform: translateY(-50%); }
+.c4 { left: 3%; top: 9%; }
+.c5 { left: 3%; top: 47%; transform: translateY(-50%); }
+.c6 { left: 3%; bottom: 11%; }
+.n1 { left: 3.4%; top: 25%; }
+.n2 { right: 3.4%; bottom: 25%; text-align: right; }
+
+/* ── 폰 ── */
+@media (max-width: 820px) {
+  .sheet { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto auto; }
+  .spine { grid-row: auto; border-right: 0; border-bottom: 1px solid var(--ink); padding: 14px; justify-content: flex-start; }
+  .spine__title { writing-mode: horizontal-tb; transform: none; line-height: .82; }
+  .spine__caption { display: none; }
+  .strip--top { order: -1; }
+  .stage { min-height: 0; }
+  .plate { position: relative; aspect-ratio: 1; }
+  .callouts { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--ink); }
+  .callout, .callout.is-right { position: static; transform: none; text-align: left;
+    grid-template-columns: auto 1fr; border-radius: 0; padding: 14px; border-bottom: 1px solid var(--ink-20); }
+  .callout.is-right .callout__no { grid-column: 1; }
+  .callout.is-right .callout__title, .callout.is-right .callout__sub { grid-column: 2; }
+  .callout:nth-child(odd) { border-right: 1px solid var(--ink-20); }
+  .note, .leader, .anchor { display: none; }
+  .statement { display: none; }
+  .strip { padding: 10px 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .draw { transition: none; stroke-dashoffset: 0; }
+  .stage canvas { transition: none; }
+  .live { animation: none; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="sheet" id="sheet">
+    <i class="cross tl"><i></i></i><i class="cross tr"><i></i></i>
+    <i class="cross bl"><i></i></i><i class="cross br"><i></i></i>
+
+    <aside class="spine" aria-hidden="true">
+      <span class="spine__caption">RF-01 — OBSERVATION ARCHIVE</span>
+      <span class="spine__title" id="spineTitle">RAINFROG<span>_01</span></span>
+    </aside>
+
+    <header class="strip strip--top mono">
+      <span>FORM RF-01 / SPECIMEN PLATE</span>
+      <span><b id="day">DAY 000</b> &nbsp;/&nbsp; 23.0°C &nbsp;/&nbsp; <span id="clock">00:00:00</span><i class="live"></i></span>
+    </header>
+
+    <main class="stage" id="stage">
+      <div class="plate" id="plate">
+        <svg class="stage__lines" id="lines" aria-hidden="true"></svg>
+        <canvas id="liquid" aria-hidden="true"></canvas>
+      </div>
+
+      <p class="note n1">순응은 통제 성공의<br />지표여야 했다.<small>REF.01 / OBS. 0148</small></p>
+      <p class="note n2">그 감각을<br />‘측정 오차’로 분류했다.<small>REF.02 / OBS. 0151</small></p>
+
+      <nav class="callouts" aria-label="Index">
+        <a class="callout c1 is-right" href="#" data-target="yeon">
+          <span class="callout__no">01</span>
+          <span class="callout__title">SUBJECT 01</span>
+          <span class="callout__sub">서예온 · 관찰자</span>
+        </a>
+        <a class="callout c2 is-right" href="#" data-target="evie">
+          <span class="callout__no">02</span>
+          <span class="callout__title">SUBJECT 02</span>
+          <span class="callout__sub">이비 · 이상 개체</span>
+        </a>
+        <a class="callout c3 is-right" href="#" data-target="gap">
+          <span class="callout__no">03</span>
+          <span class="callout__title">INTERACTION</span>
+          <span class="callout__sub">간격 <span class="mono" id="gap">00.0 mm</span> · 접촉 <span class="mono">0</span>회</span>
+        </a>
+        <a class="callout c4" href="#" data-target="rim:216">
+          <span class="callout__no">04</span>
+          <span class="callout__title">CHRONICLES</span>
+          <span class="callout__sub">기록된 장면 <span class="mono">12</span></span>
+        </a>
+        <a class="callout c5" href="#" data-target="rim:180">
+          <span class="callout__no">05</span>
+          <span class="callout__title">VISUAL DATA</span>
+          <span class="callout__sub">시각 자료 <span class="mono">27</span></span>
+        </a>
+        <a class="callout c6" href="#" data-target="rim:144">
+          <span class="callout__no">06</span>
+          <span class="callout__title">RESEARCH LOGS</span>
+          <span class="callout__sub">관찰 일지 <span class="mono">148</span></span>
+        </a>
+      </nav>
+    </main>
+
+    <footer class="strip strip--bottom">
+      <span class="who">
+        <span><i class="sw"></i>(S-01) 서예온</span>
+        <span><i class="sw sw--evie"></i>(S-02) 이비</span>
+      </span>
+      <span class="statement">Two subjects. One controlled room. Deviation within tolerance.</span>
+      <span class="mono">SCROLL ↓</span>
+    </footer>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s)
+  const sheet = $('#sheet'), stage = $('#stage'), plate = $('#plate'), svg = $('#lines'), canvas = $('#liquid')
+  const spineTitle = $('#spineTitle')
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const isMobile = () => matchMedia('(max-width: 820px)').matches
+  const NS = 'http://www.w3.org/2000/svg'
+
+  /* ── DAY / 시계 ── */
+  const DAY_ONE = new Date(2024, 9, 23)
+  const tick = () => {
+    const now = new Date()
+    const day = Math.floor((now - DAY_ONE) / 864e5) + 1
+    $('#day').textContent = 'DAY ' + String(day).padStart(3, '0')
+    $('#clock').textContent = now.toTimeString().slice(0, 8)
+  }
+  tick(); setInterval(tick, 1000)
+
+  /* ── 세로 타이틀을 칸 높이에 맞춤 ── */
+  const fitSpine = () => {
+    const box = spineTitle.parentElement
+    spineTitle.style.fontSize = '100px'
+    const r = spineTitle.getBoundingClientRect()
+    if (isMobile()) {
+      const target = box.clientWidth - 28
+      spineTitle.style.fontSize = (100 * target / r.width) + 'px'
+    } else {
+      const cap = box.querySelector('.spine__caption').getBoundingClientRect().height
+      const target = box.clientHeight - 36 - cap - 28   // 위쪽 캡션 자리
+      spineTitle.style.fontSize = Math.max(60, 100 * target / r.height) + 'px'
+    }
+  }
+
+  /* ── 접시 기하 ── */
+  let W = 0, H = 0, cx = 0, cy = 0, R = 0, dpr = 1
+  const layout = () => {
+    W = plate.clientWidth; H = plate.clientHeight
+    cx = W / 2; cy = H / 2
+    R = isMobile() ? W * 0.42 : Math.min(H * 0.39, W * 0.24)
+    dpr = Math.min(devicePixelRatio || 1, 2)
+    const S = R * 2 + 4
+    canvas.style.width = canvas.style.height = S + 'px'
+    canvas.style.left = (cx - S / 2) + 'px'
+    canvas.style.top = (cy - S / 2) + 'px'
+    canvas.width = canvas.height = Math.round(S * dpr)
+    drawPlate()
+  }
+
+  const el = (name, attrs, parent = svg) => {
+    const n = document.createElementNS(NS, name)
+    for (const k in attrs) n.setAttribute(k, attrs[k])
+    parent.appendChild(n); return n
+  }
+
+  let leaders = []
+  const drawPlate = () => {
+    svg.innerHTML = ''
+    const g = el('g', { stroke: 'currentColor', fill: 'none', style: 'color: var(--ink)' })
+    const ring = (r, w, cls = 'draw') => {
+      const len = 2 * Math.PI * r
+      el('circle', { cx, cy, r, 'stroke-width': w, class: cls, style: `--len:${len}` }, g)
+    }
+    ring(R + 2, 1.2)                         // 접시 바깥
+    ring(R + 9, 0.8)                         // 뚜껑 테
+    // 눈금 (5°마다, 30°마다 길게)
+    for (let a = 0; a < 360; a += 5) {
+      const t = a * Math.PI / 180, long = a % 30 === 0
+      const r1 = R + 13, r2 = R + (long ? 23 : 17)
+      el('line', { x1: cx + Math.cos(t) * r1, y1: cy + Math.sin(t) * r1,
+        x2: cx + Math.cos(t) * r2, y2: cy + Math.sin(t) * r2,
+        'stroke-width': long ? 1 : .6, opacity: long ? .9 : .5 }, g)
+      if (long && !isMobile()) {
+        const tx = el('text', { x: cx + Math.cos(t) * (R + 34), y: cy + Math.sin(t) * (R + 34) + 3,
+          'text-anchor': 'middle', fill: 'currentColor', stroke: 'none',
+          'font-family': 'JetBrains Mono', 'font-size': 8, opacity: .55 }, g)
+        tx.textContent = String(a).padStart(3, '0')
+      }
+    }
+    // 중심 십자 (점선)
+    el('line', { x1: cx - R - 40, y1: cy, x2: cx + R + 40, y2: cy, 'stroke-width': .6, 'stroke-dasharray': '6 4 1 4', opacity: .4 }, g)
+    el('line', { x1: cx, y1: cy - R - 40, x2: cx, y2: cy + R + 40, 'stroke-width': .6, 'stroke-dasharray': '6 4 1 4', opacity: .4 }, g)
+    // 지름 치수선
+    const dy = cy - R - 52
+    el('line', { x1: cx - R, y1: dy, x2: cx + R, y2: dy, 'stroke-width': .8 }, g)
+    el('line', { x1: cx - R, y1: dy - 5, x2: cx - R, y2: cy - R + 6, 'stroke-width': .5, opacity: .5 }, g)
+    el('line', { x1: cx + R, y1: dy - 5, x2: cx + R, y2: cy - R + 6, 'stroke-width': .5, opacity: .5 }, g)
+    el('path', { d: `M${cx - R + 7},${dy - 3} L${cx - R},${dy} L${cx - R + 7},${dy + 3}`, 'stroke-width': .8 }, g)
+    el('path', { d: `M${cx + R - 7},${dy - 3} L${cx + R},${dy} L${cx + R - 7},${dy + 3}`, 'stroke-width': .8 }, g)
+    const dim = el('text', { x: cx, y: dy - 7, 'text-anchor': 'middle', fill: 'currentColor', stroke: 'none',
+      'font-family': 'JetBrains Mono', 'font-size': 10, 'letter-spacing': '.08em' }, g)
+    dim.textContent = 'Ø 90 mm · 1 ROOM'
+
+    // 설명선
+    leaders = []
+    if (isMobile()) return
+    document.querySelectorAll('.callout').forEach((c) => {
+      const path = el('path', { class: 'leader' })
+      const dot = el('circle', { r: 3.2, class: 'anchor' })
+      leaders.push({ c, path, dot, target: c.dataset.target })
+      c.addEventListener('mouseenter', () => path.classList.add('is-on'))
+      c.addEventListener('mouseleave', () => path.classList.remove('is-on'))
+      c.addEventListener('focus', () => path.classList.add('is-on'))
+      c.addEventListener('blur', () => path.classList.remove('is-on'))
+    })
+  }
+
+  /* ── 액체 상태 (접시 중심 기준 좌표, px) ── */
+  const yeon = { x: -R * .3, y: -R * .1, vx: 0, vy: 0, seed: Math.random() * 100 }
+  const evie = { x: R * .35, y: R * .3, tx: R * .35, ty: R * .3 }
+  let pointer = null
+
+  const yeonBalls = (t) => {
+    const r = R * 0.16, out = []
+    for (let i = 0; i < 4; i++) {
+      const a = yeon.seed + i * 1.7 + t * (0.21 + i * .07)
+      const o = R * (0.10 + 0.05 * Math.sin(t * .5 + i))
+      out.push([yeon.x + Math.cos(a) * o, yeon.y + Math.sin(a * 1.3) * o, r * (1 - i * 0.06)])
+    }
+    return out
+  }
+
+  const step = (t, dt) => {
+    const rE = R * 0.075, yR = R * 0.30
+    // 이비: 커서를 '어느 정도' 따라감
+    if (pointer) {
+      let px = pointer.x - cx, py = pointer.y - cy
+      const d = Math.hypot(px, py), lim = R - rE - 8
+      if (d > lim) { px *= lim / d; py *= lim / d }
+      evie.tx = px; evie.ty = py
+    } else {
+      evie.tx = Math.cos(t * .23) * R * .45; evie.ty = Math.sin(t * .31) * R * .4
+    }
+    const k = 1 - Math.pow(0.0009, dt)            // 프레임 독립 ease
+    evie.x += (evie.tx - evie.x) * k * .35
+    evie.y += (evie.ty - evie.y) * k * .35
+
+    // 예온: 무작위로 떠다니되, 이비와는 닿지 않음
+    let ax = Math.sin(t * .37 + yeon.seed) * 14 + Math.sin(t * .11) * 10
+    let ay = Math.cos(t * .29 + yeon.seed * 2) * 14
+    const dx = yeon.x - evie.x, dy = yeon.y - evie.y
+    const dist = Math.hypot(dx, dy) || 1
+    const keep = yR + rE + R * 0.22
+    if (dist < keep) {
+      const push = Math.pow((keep - dist) / keep, 1.4) * 900
+      ax += dx / dist * push; ay += dy / dist * push
+    }
+    // 접시 벽
+    const dc = Math.hypot(yeon.x, yeon.y), wall = R - yR - 6
+    if (dc > wall) { ax -= yeon.x / dc * (dc - wall) * 30; ay -= yeon.y / dc * (dc - wall) * 30 }
+    yeon.vx = (yeon.vx + ax * dt) * Math.pow(0.35, dt)
+    yeon.vy = (yeon.vy + ay * dt) * Math.pow(0.35, dt)
+    yeon.x += yeon.vx * dt; yeon.y += yeon.vy * dt
+    const dc2 = Math.hypot(yeon.x, yeon.y)
+    if (dc2 > wall + 4) { yeon.x *= (wall + 4) / dc2; yeon.y *= (wall + 4) / dc2 }
+
+    const gapMm = Math.max(0, dist - yR - rE) * 90 / (2 * R)
+    $('#gap').textContent = gapMm.toFixed(1).padStart(4, '0') + ' mm'
+  }
+
+  /* ── 설명선 위치 갱신 ── */
+  const updateLeaders = () => {
+    const sb = plate.getBoundingClientRect()
+    for (const L of leaders) {
+      const b = L.c.getBoundingClientRect()
+      const right = L.c.classList.contains('is-right')
+      const sx = (right ? b.left - 6 : b.right + 6) - sb.left
+      const sy = b.top + 15 - sb.top
+      let tx, ty
+      if (L.target === 'yeon') { tx = cx + yeon.x + R * .12; ty = cy + yeon.y - R * .12 }
+      else if (L.target === 'evie') { tx = cx + evie.x; ty = cy + evie.y }
+      else if (L.target === 'gap') { tx = cx + (yeon.x + evie.x) / 2; ty = cy + (yeon.y + evie.y) / 2 }
+      else {
+        const a = parseFloat(L.target.split(':')[1]) * Math.PI / 180
+        tx = cx + Math.cos(a) * (R + 9); ty = cy + Math.sin(a) * (R + 9)
+      }
+      const ex = sx + (right ? -28 : 28)
+      L.path.setAttribute('d', `M${sx},${sy} L${ex},${sy} L${tx},${ty}`)
+      L.dot.setAttribute('cx', tx); L.dot.setAttribute('cy', ty)
+    }
+  }
+
+  /* ── WebGL 액체 ── */
+  const gl = canvas.getContext('webgl2', { premultipliedAlpha: true, antialias: false })
+  let prog, U = {}
+  if (gl) {
+    const vs = `#version 300 es
+      in vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }`
+    const fs = `#version 300 es
+      precision highp float;
+      uniform vec2 uRes; uniform float uDpr; uniform float uR;
+      uniform vec3 uB[4]; uniform vec3 uE;
+      out vec4 o;
+      const vec3 INK = vec3(.122,.302,.247);
+      const vec3 DEEP = vec3(.063,.161,.122);
+      const vec3 PAPER = vec3(.933,.945,.933);
+      const vec3 EVIE = vec3(.549,.839,.690);
+      float fy(vec2 p){ float s=0.; for(int i=0;i<4;i++){ vec2 d=p-uB[i].xy; s+=uB[i].z*uB[i].z/(dot(d,d)+1.);} return s; }
+      float fe(vec2 p){ vec2 d=p-uE.xy; return uE.z*uE.z/(dot(d,d)+1.); }
+      float grid(vec2 q, float s){ vec2 g=abs(fract(q/s+.5)-.5)*s; float w=min(g.x,g.y); return 1.-smoothstep(0., 1.1*uDpr, w); }
+      void main(){
+        vec2 p = gl_FragCoord.xy; p.y = uRes.y - p.y; p -= uRes*.5;
+        float rd = length(p);
+        float R = uR;
+        if (rd > R) { o = vec4(0.); return; }
+        float ring = smoothstep(R, R-1.5*uDpr, rd);
+
+        float sz = 14.*uDpr;
+        vec3 col = PAPER; float a = 0.;
+        // 배지 위 격자 (굴절되는 배경)
+        float gBase = grid(p, sz) * .10;
+
+        // 예온 — 투명한 액체, 가장자리에서 격자가 휨
+        float f = fy(p);
+        float m = smoothstep(.96, 1.04, f);
+        vec2 gr = vec2(fy(p+vec2(1,0))-fy(p-vec2(1,0)), fy(p+vec2(0,1))-fy(p-vec2(0,1)));
+        vec2 n = length(gr) > 0. ? normalize(gr) : vec2(0.);
+        float edge = clamp(1. - (f-1.)*1.6, 0., 1.);
+        edge = edge*edge;
+        vec2 q = p*.93 + n*edge*20.*uDpr;
+        float gIn = grid(q, sz) * .22;
+        float rim = smoothstep(1.0, 1.02, f) * (1. - smoothstep(1.03, 1.09, f));
+        float spec = pow(max(dot(n, normalize(vec2(.6,.8))), 0.), 6.) * edge;
+
+        vec3 liquid = mix(PAPER, vec3(.87,.905,.88), .55 + edge*.35);
+        liquid = mix(liquid, INK, gIn);
+        liquid = mix(liquid, INK, edge*.18);
+        liquid = mix(liquid, vec3(1.), spec*.8);
+        liquid = mix(liquid, DEEP, rim*.9);
+
+        vec3 base = mix(PAPER, INK, gBase);
+        col = mix(base, liquid, m);
+        a = max(gBase, m);
+
+        // 이비 — 연녹색 방울 + 옅은 빛
+        float e = fe(p);
+        float em = smoothstep(.95, 1.05, e);
+        float halo = smoothstep(.18, .9, e) * (1.-em) * .35;
+        vec2 ge = normalize(p-uE.xy + 1e-4);
+        float erim = smoothstep(1.0,1.04,e) * (1.-smoothstep(1.06,1.2,e));
+        float espec = pow(max(dot(-ge, normalize(vec2(.55,.85))),0.), 3.) * smoothstep(2.4,1.1,e);
+        vec3 drop = mix(EVIE, vec3(.80,.93,.86), .35);
+        drop = mix(drop, vec3(1.), espec*.75);
+        drop = mix(drop, INK, erim*.55);
+        col = mix(col, EVIE, halo);
+        a = max(a, halo);
+        col = mix(col, drop, em);
+        a = max(a, em);
+
+        a *= ring;
+        o = vec4(col*a, a);
+      }`
+    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s)
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s)); return s }
+    prog = gl.createProgram()
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs))
+    gl.linkProgram(prog); gl.useProgram(prog)
+    const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf)
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW)
+    const loc = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(loc)
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0)
+    for (const k of ['uRes', 'uDpr', 'uR', 'uB', 'uE']) U[k] = gl.getUniformLocation(prog, k)
+  }
+
+  const render = (t) => {
+    if (!gl) return
+    gl.viewport(0, 0, canvas.width, canvas.height)
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT)
+    gl.uniform2f(U.uRes, canvas.width, canvas.height)
+    gl.uniform1f(U.uDpr, dpr)
+    gl.uniform1f(U.uR, R * dpr)
+    const balls = yeonBalls(t).flatMap(([x, y, r]) => [x * dpr, y * dpr, r * dpr])
+    gl.uniform3fv(U.uB, balls)
+    gl.uniform3f(U.uE, evie.x * dpr, evie.y * dpr, R * 0.075 * dpr)
+    gl.drawArrays(gl.TRIANGLES, 0, 3)
+  }
+
+  /* ── 입력 ── */
+  const onMove = (x, y) => { const b = plate.getBoundingClientRect(); pointer = { x: x - b.left, y: y - b.top } }
+  addEventListener('pointermove', (e) => onMove(e.clientX, e.clientY), { passive: true })
+  document.addEventListener('pointerleave', () => { pointer = null })
+
+  /* ── 루프 ── */
+  let last = performance.now(), t0 = last
+  const loop = (now) => {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now
+    const t = (now - t0) / 1000 * (reduce ? 0.15 : 1)
+    step(t, reduce ? dt * .15 : dt)
+    render(t)
+    updateLeaders()
+    requestAnimationFrame(loop)
+  }
+
+  const start = () => {
+    fitSpine(); layout()
+    yeon.x = -R * .3; yeon.y = -R * .1
+    requestAnimationFrame(() => sheet.classList.add('is-ready'))
+    requestAnimationFrame(loop)
+  }
+  addEventListener('resize', () => { fitSpine(); layout() })
+  ;(document.fonts ? document.fonts.ready : Promise.resolve()).then(start)
+})()
+</script>
+</body>
+</html>

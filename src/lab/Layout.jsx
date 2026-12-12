@@ -112,12 +112,18 @@ export default function Layout() {
     return () => clearTimeout(t)
   }, [location.pathname])
 
+  /* 관찰 화면 + 유리 패널 구성 (지금은 메인만. STEP 5에서 모든 페이지로 넓힘) */
+  const shell = location.pathname === '/'
+  useEffect(() => {
+    document.documentElement.classList.toggle('rf-shell', shell)
+  }, [shell])
+
   useEffect(() => () => clearTimeout(coverTimer.current), [])
   useEffect(() => startSmoothScroll(), [])
 
   return (
     <TransitionContext.Provider value={go}>
-      <HudFrame />
+      <HudFrame shell={shell} />
       <Cursor />
       <Menu
         pages={PAGES}

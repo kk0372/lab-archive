@@ -221,3 +221,101 @@ html.rf-cursor-visible .rf-hud__marker {
     );
   }
 }
+/* ==========================================================
+   관찰 화면 모드 (html.rf-shell) — 리디자인 STEP 2
+   오른쪽 유리 패널을 피해서, 왼쪽 관찰 화면 기준으로 배치
+   ========================================================== */
+
+/* 녹화 표시 (shell에서만 그려짐) */
+.rf-hud__readout--tr {
+  top: var(--bar-top);
+  bottom: auto;
+  right: calc(var(--hud-inset) + 12px);
+  align-items: flex-end;
+}
+.rf-hud__rec {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  border-radius: 50%;
+  vertical-align: 0.1em;
+  background: var(--ink);
+  animation: rf-rec 2s steps(1, end) infinite;
+}
+@keyframes rf-rec {
+  50% { opacity: 0; }
+}
+
+/* 축척 막대: 양 끝에 짧은 눈금 */
+.rf-hud__scale {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.rf-hud__scale i {
+  position: relative;
+  width: 64px;
+  height: 1px;
+  background: var(--ink);
+}
+.rf-hud__scale i::before,
+.rf-hud__scale i::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  width: 1px;
+  height: 7px;
+  background: var(--ink);
+}
+.rf-hud__scale i::before { left: 0; }
+.rf-hud__scale i::after  { right: 0; }
+
+.rf-hud__readout--bc {
+  align-items: center;
+}
+
+@media (min-width: 821px) {
+  html.rf-shell {
+    /* 패널 왼쪽 가장자리까지가 관찰 화면 */
+    --view-right: calc(var(--panel-w) + var(--panel-gap));
+  }
+
+  /* 아래 흐림 띠는 관찰 화면에만 (패널 상태값을 덮지 않게) */
+  html.rf-shell .rf-hud::before,
+  html.rf-shell .rf-hud::after {
+    right: var(--view-right);
+  }
+
+  html.rf-shell .rf-hud__readout--bc {
+    left: calc((100% - var(--view-right)) / 2);
+  }
+  html.rf-shell .rf-hud__readout--br,
+  html.rf-shell .rf-hud__readout--tr {
+    right: calc(var(--view-right) + 16px);
+  }
+
+  /* 패널이 곧 목차라서, 위쪽 Index 버튼은 숨김 (폰에서는 그대로) */
+  html.rf-shell .rf-menubar__toggle {
+    display: none;
+  }
+}
+
+/* 폰에서는 녹화 표시 숨김 (위쪽 바와 겹침) */
+@media (max-width: 820px) {
+  .rf-hud__readout--tr {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rf-hud__rec {
+    animation: none;
+  }
+}
+
+/* µm은 대문자로 바꾸면 ΜM이 되어버림 */
+.rf-hud__unit {
+  text-transform: none;
+  letter-spacing: 0.06em;
+}

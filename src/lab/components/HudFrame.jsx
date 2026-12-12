@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import './hud.css'
+import { dayNumber } from '../data/api.js'
 
 /* ──────────────────────────────────────────────
    조절용 값
@@ -31,13 +32,40 @@ function getObservationNo() {
 
 const OBS_NO = String(getObservationNo()).padStart(4, '0')
 
-export default function HudFrame() {
+/* 녹화 시작 시각: 관찰 번호처럼 탭(세션)마다 새로 시작, 새로고침으로는 안 바뀜 */
+function getRecStart() {
+  try {
+    const cached = Number(sessionStorage.getItem('rf-rec-start'))
+    if (cached) return cached
+    const now = Date.now()
+    sessionStorage.setItem('rf-rec-start', String(now))
+    return now
+  } catch {
+    return Date.now()
+  }
+}
+const REC_START = getRecStart()
+
+const pad2 = (n) => String(n).padStart(2, '0')
+const recTime = () => {
+  const s = Math.floor((Date.now() - REC_START) / 1000)
+  return `${pad2(Math.floor(s / 3600))}:${pad2(Math.floor(s / 60) % 60)}:${pad2(s % 60)}`
+}
+const dayNow = () => {
+  const n = dayNumber(new Date().toISOString())
+  return n == null ? '???' : String(n).padStart(3, '0')
+}
+
+/* shell: 관찰 화면 + 유리 패널 구성일 때 (지금은 메인만, STEP 5부터 전체) */
+export default function HudFrame({ shell = false }) {
   const xRef = useRef(null)
   const yRef = useRef(null)
   const clockRef = useRef(null)
   const tempRef = useRef(null)
   const markXRef = useRef(null)
   const markYRef = useRef(null)
+  const recRef = useRef(null)
+  const dayRef = useRef(null)
 
   useEffect(() => {
     /* ── 커서 좌표 + 눈금자 표시선 ── */
@@ -75,6 +103,8 @@ export default function HudFrame() {
     })
     const tickClock = () => {
       if (clockRef.current) clockRef.current.textContent = fmt.format(new Date())
+      if (recRef.current) recRef.current.textContent = recTime()
+      if (dayRef.current) dayRef.current.textContent = dayNow()
     }
     tickClock()
     const clockId = setInterval(tickClock, 1000)
@@ -104,7 +134,7 @@ export default function HudFrame() {
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointerdown', onMove)
     }
-  }, [])
+  }, [shell])
 
   return (
     <div className="rf-hud" aria-hidden="true">
@@ -122,20 +152,52 @@ export default function HudFrame() {
       <span ref={markYRef} className="rf-hud__marker rf-hud__marker--y" />
 
       {/* 상태값 */}
-      <div className="rf-hud__readout rf-hud__readout--bl">
-        <span>
-          OBS. <b>{OBS_NO}</b>
-        </span>
-        <span>
-          Subject status — <b>Stable</b>
-        </span>
-      </div>
+      {shell ? (
+        <>
+          {/* 관찰 화면 위: 녹화 표시 */}
+          <div className="rf-hud__readout rf-hud__readout--tr">
+            <span>
+              <i className="rf-hud__rec" /> Rec <b ref={recRef}>{recTime()}</b>
+            </span>
+          </div>
 
-      <div className="rf-hud__readout rf-hud__readout--bc">
-        <span>
-          Room temp <b ref={tempRef}>{CONFIG.roomTemp}</b>°C
-        </span>
-      </div>
+          {/* 왼쪽 아래: 배율 + 축척 막대 */}
+          <div className="rf-hud__readout rf-hud__readout--bl">
+            <span className="rf-hud__scale">
+              <i /> 200 <span className="rf-hud__unit">µm</span>
+            </span>
+            <span>
+              Obj. <b>×40</b> / NA 0.65
+            </span>
+          </div>
+
+          <div className="rf-hud__readout rf-hud__readout--bc">
+            <span>
+              Day <b ref={dayRef}>{dayNow()}</b>
+            </span>
+            <span>
+              Room temp <b ref={tempRef}>{CONFIG.roomTemp}</b>°C
+            </span>
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="rf-hud__readout rf-hud__readout--bl">
+            <span>
+              OBS. <b>{OBS_NO}</b>
+            </span>
+            <span>
+              Subject status — <b>Stable</b>
+            </span>
+          </div>
+
+          <div className="rf-hud__readout rf-hud__readout--bc">
+            <span>
+              Room temp <b ref={tempRef}>{CONFIG.roomTemp}</b>°C
+            </span>
+          </div>
+        </>
+      )}
 
       <div className="rf-hud__readout rf-hud__readout--br">
         <span>
