@@ -19,8 +19,15 @@ export const PAGES = [
   { no: '06', path: '/logs', title: 'Research logs', note: 'Notes', section: 'logs' },
 ]
 
+const isAdmin = (path) => path.startsWith('/admin')
+/* 전환 방식: 관찰 틀 안끼리는 초점 흐림(focus), 관리 화면이 끼면 예전 막 덮기(curtain) */
+const modeFor = (from, to) => (isAdmin(from) || isAdmin(to) ? 'curtain' : 'focus')
+
 const COVER_MS = 420   // 막이 덮는 시간 (layout.css의 rf-transit-in과 같게)
 const REVEAL_MS = 520  // 막이 걷히는 시간 (layout.css의 rf-transit-out과 같게)
+/* 뒤로·앞으로 가기: 브라우저가 주소를 먼저 바꿔서 '흐려지기' 단계를 할 틈이 없음
+   → 완전히 흐린 상태에서 시작해 메뉴 전환 전체 길이(COVER+REVEAL)만큼 천천히 맞춤 (layout.css rf-refocus-pop) */
+const POP_MS = COVER_MS + REVEAL_MS
 
 function labelFor(pathname) {
   if (pathname === '/') return '00. Index'
@@ -67,6 +74,8 @@ export default function Layout() {
   const [phase, setPhase] = useState('idle') // idle | cover | reveal
   const [label, setLabel] = useState('')
   const [seq, setSeq] = useState(0)
+  const [mode, setMode] = useState('focus') // focus | curtain
+  const [pop, setPop] = useState(false)       // 뒤로·앞으로 가기로 온 전환인지
 
   const pathRef = useRef(location.pathname)
   const prevPath = useRef(location.pathname)
@@ -88,6 +97,7 @@ export default function Layout() {
       }
 
       busy.current = true
+      setMode(modeFor(pathRef.current, target))
       setLabel(labelFor(target))
       setPhase('cover')
       setSeq((n) => n + 1)
@@ -99,6 +109,8 @@ export default function Layout() {
   /* 주소가 바뀌면: 맨 위로 + 막 걷기 (뒤로 가기도 여기로 옴) */
   useEffect(() => {
     if (prevPath.current === location.pathname) return
+    const from = prevPath.current
+    const viaLink = busy.current   // go()로 왔으면 true, 뒤로·앞으로 가기면 false
     prevPath.current = location.pathname
     getLenis()?.scrollTo(0, { immediate: true, force: true })
     window.scrollTo(0, 0)
@@ -109,13 +121,19 @@ export default function Layout() {
       return
     }
 
+    const nextMode = modeFor(from, location.pathname)   // 뒤로 가기도 같은 규칙
+    const isPop = !viaLink && nextMode === 'focus'
+    busy.current = true
+    setMode(nextMode)
+    setPop(isPop)
     setLabel(labelFor(location.pathname))
     setPhase('reveal')
     setSeq((n) => n + 1)
     const t = setTimeout(() => {
       setPhase('idle')
+      setPop(false)
       busy.current = false
-    }, REVEAL_MS)
+    }, isPop ? POP_MS : REVEAL_MS)
     return () => clearTimeout(t)
   }, [location.pathname])
 
@@ -127,6 +145,15 @@ export default function Layout() {
     html.classList.toggle('rf-shell', shell)
     html.classList.toggle('rf-shell-home', shell && home)
   }, [shell, home])
+
+  /* 초점 흐림 전환: html 클래스로 페이지(.rf-page)와 접시를 흐렸다가 다시 맞춤 (layout.css) */
+  useEffect(() => {
+    const html = document.documentElement
+    const on = mode === 'focus' && phase !== 'idle'
+    html.classList.toggle('rf-focus-cover', on && phase === 'cover')
+    html.classList.toggle('rf-focus-reveal', on && phase === 'reveal')
+    html.classList.toggle('rf-focus-pop', on && phase === 'reveal' && pop)
+  }, [mode, phase, seq, pop])
 
   useEffect(() => () => clearTimeout(coverTimer.current), [])
   useEffect(() => startSmoothScroll(), [])
@@ -148,7 +175,14 @@ export default function Layout() {
         <Outlet />
       </div>
 
-      {phase !== 'idle' && (
+      {phase !== 'idle' && mode === 'focus' && (
+        <div key={seq} className={`rf-refocus is-${phase}${pop ? ' is-pop' : ''}`} aria-hidden="true">
+          <span>(Refocus) ×40</span>
+          <b>→ {label}</b>
+        </div>
+      )}
+
+      {phase !== 'idle' && mode === 'curtain' && (
         <div key={seq} className={`rf-transit is-${phase}`} aria-hidden="true">
           <span className="rf-transit__line" />
           <div className="rf-transit__label">

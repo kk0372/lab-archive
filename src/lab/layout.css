@@ -72,3 +72,117 @@
   font-weight: 400;
   color: var(--ink);
 }
+/* ==========================================================
+   초점 흐림 전환 (관찰 틀 안끼리) — 리디자인 STEP 5-C
+   현미경 초점을 풀었다가 다시 맞추는 느낌. 패널은 그대로.
+   시간은 Layout.jsx의 COVER_MS(420) / REVEAL_MS(520)와 같게
+   ========================================================== */
+
+:root {
+  --defocus: 14px;   /* 가장 흐릴 때 */
+}
+
+/* 초점 풀기: 페이지 내용이 흐려지며 사라짐 */
+html.rf-focus-cover .rf-page {
+  pointer-events: none;
+  animation: rf-defocus 420ms var(--ease-precise) forwards;
+}
+@keyframes rf-defocus {
+  to {
+    filter: blur(var(--defocus));
+    opacity: 0;
+  }
+}
+
+/* 초점 맞추기: 한 번 지나쳤다가(살짝 흐림) 다시 맞음 */
+html.rf-focus-reveal .rf-page {
+  animation: rf-refocus 520ms var(--ease-out) both;
+}
+@keyframes rf-refocus {
+  0%   { filter: blur(var(--defocus)); opacity: 0; }
+  55%  { filter: blur(0); opacity: 1; }
+  72%  { filter: blur(1.5px); }
+  100% { filter: blur(0); opacity: 1; }
+}
+
+/* 접시도 같이 초점이 풀렸다 맞음 */
+html.rf-focus-cover .rf-dish {
+  filter: blur(6px);
+  transition: filter 420ms var(--ease-precise), opacity 600ms var(--ease-out);
+}
+html.rf-focus-reveal .rf-dish {
+  animation: rf-refocus-dish 520ms var(--ease-out) both;
+}
+@keyframes rf-refocus-dish {
+  0%   { filter: blur(6px); }
+  55%  { filter: blur(0); }
+  72%  { filter: blur(1px); }
+  100% { filter: blur(0); }
+}
+
+/* 관찰 화면 가운데에 잠깐 뜨는 라벨 */
+.rf-refocus {
+  position: fixed;
+  z-index: 8100;   /* HUD(8000) 위, 인트로(8500) 아래 */
+  top: 50%;
+  left: calc((100% - var(--view-right, 0px)) / 2);
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--ink-60);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.rf-refocus b {
+  font-weight: 400;
+  color: var(--ink);
+}
+.rf-refocus.is-cover {
+  animation: rf-refocus-label-in 420ms var(--ease-out) 120ms both;
+}
+.rf-refocus.is-reveal {
+  animation: rf-refocus-label-out 320ms var(--ease-out) forwards;
+}
+@keyframes rf-refocus-label-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes rf-refocus-label-out {
+  from { opacity: 1; }
+  to   { opacity: 0; }
+}
+
+/* 뒤로·앞으로 가기: 완전히 흐린 데서 시작해 940ms 동안 천천히 맞춤 (Layout.jsx POP_MS) */
+html.rf-focus-reveal.rf-focus-pop .rf-page {
+  animation: rf-refocus-pop 940ms var(--ease-out) both;
+}
+@keyframes rf-refocus-pop {
+  0%   { filter: blur(var(--defocus)); opacity: 0; }
+  35%  { filter: blur(calc(var(--defocus) * 0.7)); opacity: 0.35; }
+  72%  { filter: blur(0); opacity: 1; }
+  84%  { filter: blur(1.5px); }
+  100% { filter: blur(0); opacity: 1; }
+}
+html.rf-focus-reveal.rf-focus-pop .rf-dish {
+  animation: rf-refocus-dish-pop 940ms var(--ease-out) both;
+}
+@keyframes rf-refocus-dish-pop {
+  0%   { filter: blur(6px); }
+  72%  { filter: blur(0); }
+  84%  { filter: blur(1px); }
+  100% { filter: blur(0); }
+}
+/* 라벨: 잠깐 보였다가 사라짐 */
+.rf-refocus.is-reveal.is-pop {
+  animation: rf-refocus-label-pop 940ms var(--ease-out) forwards;
+}
+@keyframes rf-refocus-label-pop {
+  0%, 45% { opacity: 1; }
+  100%    { opacity: 0; }
+}
