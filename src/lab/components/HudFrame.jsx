@@ -35,6 +35,10 @@ function getObservationNo() {
 
 const OBS_NO = String(getObservationNo()).padStart(4, '0')
 
+/* 이스터에그 D: 개발자 도구 콘솔을 연 사람에게 (페이지를 열 때 한 번) */
+/* 색을 넣지 않음: 콘솔 테마(밝은/어두운)에 따라 안 보일 수 있어서 */
+console.log(`RF-01 / unauthorized observation detected\n관찰자 기록됨 (OBS. ${OBS_NO})`)
+
 /* 녹화 시작 시각: 관찰 번호처럼 탭(세션)마다 새로 시작, 새로고침으로는 안 바뀜 */
 function getRecStart() {
   try {

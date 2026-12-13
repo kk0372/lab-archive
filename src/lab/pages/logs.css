@@ -470,6 +470,13 @@
 .rf-logs__findmsg.is-alert {
   color: var(--alert);
 }
+/* 이스터에그 E: 기록 밖의 날 — 안내문이 아니라 기록 한 줄처럼 */
+.rf-logs__findmsg.is-egg {
+  color: var(--ink);
+  text-transform: none;
+  letter-spacing: 0.02em;
+  word-break: keep-all;
+}
 
 /* 찾은 날: 잠깐 옅은 띠 */
 .rf-day.is-target {

@@ -75,10 +75,24 @@ function scrollToEdge(bottom) {
   else window.scrollTo({ top: y, behavior: 'smooth' })
 }
 
+/* 이스터에그 E: 찾기 창에 이 날짜를 치면 기록 대신 이 문구 (DAY 0 = 2024.10.22도 같음)
+   \u00a0 = 줄이 바뀌지 않는 띄어쓰기 ('개체 02'가 두 줄로 갈라지지 않게)
+   그날 실제 기록이 있으면 문구를 띄우고 그 기록으로도 이동 */
+const UNFILED = {
+  '2000-01-17': '기록 이전. 관찰자 기록은 관찰 대상이 아님.',
+  '2000-04-29': '기록 없음. 해당 일자 일과 변동 1건 — 사유 기재 없음.',
+  '2013-03-04': '개체\u00a002 최초 식별. 좌석: 대각선 후방. 기록 미존재.',
+  '2013-06-27': '강우. 우산 1, 인원 2. 우측 어깨 젖음 — 허용 범위.',
+  '2016-02-12': '기록 중단.',
+  '2024-10-22': 'DAY 000. 입국 항공편 도착 예정 시각 확인 15:05. 개체\u00a002 재식별. 기록 재개.',
+}
+
 /* 찾기 입력 → { n } (DAY 번호) 또는 { key } (날짜 'YYYY-MM-DD'), 못 읽으면 null
+   'D-1'만은 DAY 1이 아니라 'DAY 001 하루 전' (이스터에그 E)
    412 · DAY 412 · D-412 · 2025.03.01 · 2025-3-1 · 25.03.01 */
 function parseFind(raw) {
   const t = raw.trim().toLowerCase()
+  if (/^d\s*-\s*1$/.test(t)) return { n: 0 }
   const day = t.match(/^(?:day|d)?\s*-?\s*(\d{1,4})$/)
   if (day) return { n: Number(day[1]) }
   const date = t.match(/^(\d{2}|\d{4})[.\-/ ](\d{1,2})[.\-/ ](\d{1,2})\.?$/)
@@ -632,6 +646,15 @@ export default function Logs() {
         : utcDay(new Date(`${DAY_ONE}T00:00:00`)) + wantN - 1
     const label = q.n != null ? dayText(q.n) : q.key.replaceAll('-', '.')
     const exact = groups.find((g) => utcDay(g.date) === wantUtc)
+    // E: 기록 밖의 날들
+    const wantDate = new Date(`${DAY_ONE}T00:00:00`)
+    wantDate.setDate(wantDate.getDate() + (q.n != null ? q.n - 1 : 0))
+    const egg = UNFILED[q.key ?? dateKey(wantDate)]
+    if (egg) {
+      setFindMsg({ text: egg, egg: true })
+      if (exact) goTo(exact)
+      return
+    }
     if (exact) {
       setFindMsg({ text: `${label} — located`, alert: false })
       return goTo(exact)
@@ -836,7 +859,7 @@ export default function Logs() {
                 </button>
               </div>
               <span
-                className={`rf-label rf-mono rf-logs__findmsg${findMsg?.alert ? ' is-alert' : ''}`}
+                className={`rf-label rf-mono rf-logs__findmsg${findMsg?.alert ? ' is-alert' : ''}${findMsg?.egg ? ' is-egg' : ''}`}
                 role="status"
                 aria-live="polite"
               >
