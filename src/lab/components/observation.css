@@ -96,6 +96,7 @@
 }
 
 .rf-panel__zone {
+  flex: none;   /* 이름·상태값 칸은 줄어들지 않음 → 창이 낮아지면 샘플 목록이 대신 줄어듦 */
   padding: var(--sp-4) clamp(20px, 2vw, 28px);
   border-bottom: 1px solid var(--ink-10);
 }
@@ -121,11 +122,39 @@
 
 /* 샘플 목록 */
 .rf-panel__samples {
-  flex: 1;
+  flex: 1 1 auto;
+  min-height: 0;            /* 이게 있어야 패널 안에서 줄어듦 */
+  overflow-y: auto;         /* 정말 낮은 창: 목록만 안에서 스크롤 */
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: safe center;   /* 넘칠 때는 위부터 (첫 칸이 잘리지 않게) */
   padding-block: var(--sp-3);
+}
+
+/* 낮은 창: 칸 간격과 이름 크기를 줄여서 스크롤까지 가지 않게 */
+@media (max-height: 760px) {
+  .rf-panel__zone {
+    padding-block: var(--sp-3);
+  }
+  .rf-panel__title {
+    font-size: clamp(2rem, 3.4vw, 3rem);
+  }
+  .rf-sample {
+    padding-block: 0.55em;
+  }
+}
+@media (max-height: 600px) {
+  .rf-panel__head .rf-label {
+    display: none;   /* 부제는 숨김 */
+  }
+  .rf-sample {
+    padding-block: 0.4em;
+  }
+  .rf-sample__name {
+    font-size: 1.0625rem;
+  }
 }
 .rf-samples {
   list-style: none;
