@@ -12,6 +12,7 @@ import VisualDetail from './pages/VisualDetail.jsx'
 import Logs from './pages/Logs.jsx'
 import LogNote from './pages/LogNote.jsx'      // 글 로그 읽기 (STEP 7-C)
 import SubjectProfile from './pages/SubjectProfile.jsx'
+import Interaction from './pages/Interaction.jsx'   // ④ 두 줄 기록
 
 const ph = {
   main: {
@@ -48,6 +49,7 @@ const BUILT = {
   '/logs': <Logs />,
   '/subject/01': <SubjectProfile key="yeon" id="yeon" />,
   '/subject/02': <SubjectProfile key="evie" id="evie" />,
+  '/interaction': <Interaction />,
 }
 
 export default function AppRoutes() {
