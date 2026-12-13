@@ -81,7 +81,8 @@
 .rf-panel {
   position: fixed;
   z-index: 7900;   /* 페이지 내용 위, 전체 인덱스(7950)·메뉴바(7990)·HUD(8000) 아래 */
-  top: var(--panel-gap);
+  /* 위쪽은 눈금자 두께만큼 더 띄움 (아래는 눈금이 없어 여유로워 보이므로 위아래를 눈으로 맞춤) */
+  top: calc(var(--panel-gap) + var(--hud-ruler, 8px));
   right: var(--panel-gap);
   bottom: var(--panel-gap);
   width: var(--panel-w);
@@ -93,6 +94,7 @@
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.15);
   backdrop-filter: blur(var(--glass-blur)) saturate(1.15);
   box-shadow: 0 24px 60px -36px rgba(var(--ink-rgb), 0.35);
+  container-type: inline-size;   /* 제목 크기를 패널 폭(cqi) 기준으로 */
   /* 인트로가 걷힐 때 들어오는 움직임 (intro.css의 html.rf-intro-active) */
   transition:
     opacity 700ms var(--ease-out) 120ms,
@@ -118,10 +120,13 @@
   font-family: var(--font-display);
   font-stretch: var(--display-stretch);
   font-weight: var(--display-weight);
-  font-size: clamp(2.5rem, 4.4vw, 4.25rem);
+  /* 패널 폭에 비례: 제목이 패널 안쪽 폭의 약 88%를 늘 차지 (글자 폭 ≈ 5em) */
+  font-size: calc((100cqi - 2 * clamp(20px, 2vw, 28px)) * 0.176);
   line-height: 0.9;
   letter-spacing: var(--tracking-display);
   color: var(--ink);
+  /* 큰 글자는 R 왼쪽에 글꼴 자체 여백이 있어서(약 0.06em) 아래 작은 글씨보다 들어가 보임 → 그만큼 당김 */
+  margin-left: -0.055em;
 }
 
 /* 샘플 목록 */
@@ -142,14 +147,14 @@
   .rf-panel__zone {
     padding-block: var(--sp-3);
   }
-  .rf-panel__title {
-    font-size: clamp(2rem, 3.4vw, 3rem);
-  }
   .rf-sample {
     padding-block: 0.55em;
   }
 }
 @media (max-height: 600px) {
+  .rf-panel__title {
+    font-size: calc((100cqi - 2 * clamp(20px, 2vw, 28px)) * 0.155);   /* 아주 낮은 창만 조금 작게 */
+  }
   .rf-panel__head .rf-label {
     display: none;   /* 부제는 숨김 */
   }
@@ -266,8 +271,9 @@
    위쪽 Index 버튼 대신 이 시트가 목차 (hud.css) */
 @media (max-width: 820px) {
   :root {
-    --sheet-peek: 58px;
-    --sheet-gap: calc(10px + env(safe-area-inset-bottom, 0px));
+    /* 손잡이 줄은 손가락으로 잡기 좋게 두툼하게, 화면 맨 아래(홈 바 몸짓 자리)에서 띄움 */
+    --sheet-peek: 66px;
+    --sheet-gap: calc(18px + env(safe-area-inset-bottom, 0px));
   }
   .rf-view__stage {
     right: 0;
@@ -294,22 +300,28 @@
   .rf-panel__peek {
     position: relative;
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: baseline;
-    gap: 12px;
+    /* 왼쪽 큰 제목 | 오른쪽 두 줄 (INDEX / 지금 페이지) */
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-items: center;
+    column-gap: 14px;
+    row-gap: 3px;
     min-height: var(--sheet-peek);
-    padding: 18px 18px 12px;
+    padding: 22px 18px 14px;
+    touch-action: none;      /* 손잡이를 끄는 동안 페이지가 같이 스크롤되지 않게 */
+    -webkit-user-select: none;
+    user-select: none;
     text-align: left;
     color: var(--ink);
   }
   .rf-panel__peek::before {   /* 가운데 작은 손잡이 */
     content: '';
     position: absolute;
-    top: 7px;
+    top: 8px;
     left: 50%;
-    width: 32px;
-    height: 3px;
-    margin-left: -16px;
+    width: 40px;
+    height: 4px;
+    margin-left: -20px;
     border-radius: 2px;
     background: var(--ink-20);
   }
@@ -317,9 +329,13 @@
     font-family: var(--font-display);
     font-stretch: var(--display-stretch);
     font-weight: var(--display-weight);
-    font-size: 1.375rem;
-    line-height: 1;
+    font-size: 2.125rem;
+    font-weight: 600;        /* 접힌 시트에서 단단하게 */
+    line-height: 0.9;
     letter-spacing: var(--tracking-display);
+    margin-left: -0.055em;   /* 패널 제목과 같은 글꼴 여백 보정 */
+    grid-column: 1;
+    grid-row: 1 / span 2;
   }
   .rf-panel__peekhere,
   .rf-panel__peekword {
@@ -332,7 +348,18 @@
     text-overflow: ellipsis;
   }
   .rf-panel__peekword {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: end;
+    justify-self: end;
     color: var(--ink);
+  }
+  .rf-panel__peekhere {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: start;
+    justify-self: end;
+    max-width: 100%;
   }
 
   /* 본문: 접혀 있다가 펼치면 열림 */
@@ -362,6 +389,10 @@
     background: rgba(var(--ink-rgb), 0.18);
     animation: rf-veil-in 300ms var(--ease-out) both;
   }
+  /* 손가락으로 끄는 중: 진하기는 시트 높이를 따라감 (ObsPanel이 opacity를 직접 넣음) */
+  .rf-sheet-veil.is-hand {
+    animation: none;
+  }
   /* 닫힐 때: 새 페이지가 초점을 찾는 동안 천천히 걷힘 */
   .rf-sheet-veil.is-out {
     pointer-events: none;
@@ -377,6 +408,18 @@
   /* 페이지 맨 아래가 접힌 시트에 가리지 않게 */
   html.rf-shell .rf-page {
     padding-bottom: calc(var(--sheet-peek) + var(--sheet-gap) + 16px);
+  }
+  /* 메인은 한 화면뿐이라 여백을 붙이면 괜히 스크롤이 생김 (폰 주소창이 오르내리는 원인) */
+  html.rf-shell-home .rf-page {
+    padding-bottom: 0;
+  }
+  html.rf-shell-home,
+  html.rf-shell-home body {
+    overscroll-behavior: none;
+  }
+  /* 펼친 목차 안 스크롤이 뒤 페이지로 넘어가지 않게 */
+  .rf-panel__body {
+    overscroll-behavior: contain;
   }
 }
 
@@ -426,6 +469,10 @@
     opacity 220ms var(--ease-out),
     transform 220ms var(--ease-out);
 }
+/* 폰: 손가락에 가리지 않게 손가락 위쪽에 */
+html.rf-touch .rf-statuschip__body {
+  margin: -96px 0 0 -12px;
+}
 .rf-statuschip__body--evie {
   border-left-color: rgb(var(--evie-rgb));
 }
@@ -445,12 +492,7 @@
   color: var(--ink-60);
 }
 
-/* 터치 기기: 칩 없음 (커서가 없음) */
-@media (hover: none), (pointer: coarse) {
-  .rf-statuschip {
-    display: none;
-  }
-}
+/* 터치 기기: 누른 곳의 액체 상태를 칩으로 (액체는 밀리지 않음, DishLiquid onTouch) */
 
 /* 준비 중인 바깥 링크 칸 (04 학회 홈페이지, STEP 7-E) */
 .rf-sample.is-soon {

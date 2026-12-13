@@ -434,6 +434,37 @@ export default function DishLiquid({ onHover, active = true }) {
       if (!e.relatedTarget) mouse.target = 0
     }
 
+    /* 폰: 액체는 손가락에 밀리지 않고, 누른 곳이 어느 액체인지만 봄 → 상태 칩
+       (누르고 있는 동안 + 뗀 뒤 1.8초 유지) */
+    const touch = { on: false, x: 0, y: 0 }
+    let touchTimer = 0
+    const touchAt = (e) => {
+      const r = box.getBoundingClientRect()
+      touch.x = e.clientX - r.left
+      touch.y = e.clientY - r.top
+      touch.on = true
+    }
+    const onTouch = (e) => {
+      if (e.pointerType !== 'touch') return
+      if (e.type === 'pointerdown') {
+        // 시트·링크·버튼을 누른 건 액체 터치가 아님
+        if (e.target.closest?.('.rf-panel, a, button, input, textarea')) return
+        clearTimeout(touchTimer)
+        touchAt(e)
+        return
+      }
+      if (e.type === 'pointermove') {
+        if (touch.on) touchAt(e)
+        return
+      }
+      // pointerup / pointercancel
+      if (!touch.on) return
+      clearTimeout(touchTimer)
+      touchTimer = setTimeout(() => {
+        touch.on = false
+      }, 1800)
+    }
+
     /* ── 커서가 어느 액체 위에 있는지 (이비 방울이 먼저) ── */
     let hovered = null
     const setHovered = (id) => {
@@ -443,15 +474,16 @@ export default function DishLiquid({ onHover, active = true }) {
     }
     const checkHover = () => {
       // 인트로 중에는 판정 안 함 (칩·패널 상태가 인트로 위로 튀어나오지 않게)
-      if (mouse.target < 1 || !activeRef.current || introOn()) return setHovered(null)
+      const p = touch.on ? touch : mouse.target >= 1 ? mouse : null
+      if (!p || !activeRef.current || introOn()) return setHovered(null)
       const W = box.clientWidth
       const H = box.clientHeight
       const dpr = uniforms.uDpr.value
       const [dx, dy, dr] = [drop.x, drop.y, uniforms.uDrop.value.z / dpr]
       // 커서 점이 액체 안에 있을 때만 "위에 있음" (이비는 2px 여유)
-      if (Math.hypot(mouse.x - dx, mouse.y - dy) < dr + 2) return setHovered('evie')
+      if (Math.hypot(p.x - dx, p.y - dy) < dr + 2) return setHovered('evie')
       const R = Math.min(W, H) / 2 - CONFIG.wallInset
-      const d = liquidAt(mouse.x - W / 2, H / 2 - mouse.y, uniforms.uTime.value, R)
+      const d = liquidAt(p.x - W / 2, H / 2 - p.y, uniforms.uTime.value, R)
       setHovered(d < 0 ? 'yeon' : null)
     }
 
@@ -585,6 +617,8 @@ export default function DishLiquid({ onHover, active = true }) {
     } else {
       window.addEventListener('pointermove', onMove, { passive: true })
       document.addEventListener('mouseout', onOut)
+      for (const t of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'])
+        window.addEventListener(t, onTouch, { passive: true })
       raf = requestAnimationFrame(loop)
     }
 
@@ -595,6 +629,9 @@ export default function DishLiquid({ onHover, active = true }) {
       io.disconnect()
       window.removeEventListener('pointermove', onMove)
       document.removeEventListener('mouseout', onOut)
+      for (const t of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'])
+        window.removeEventListener(t, onTouch)
+      clearTimeout(touchTimer)
       if (hovered) hoverRef.current?.(null)
       texture.dispose()
       geometry.dispose()

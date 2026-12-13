@@ -52,7 +52,7 @@ html.rf-intro-active body {
 }
 .rf-intro.is-exit .rf-intro__vessel {
   /* 접시는 가장 늦게, 천천히 (배경이 걷힌 뒤에도 잠깐 겹쳐 보임) */
-  animation: rf-intro-out 950ms ease-in-out 100ms both;
+  animation: rf-intro-out 900ms ease-in-out 100ms both;
 }
 .rf-intro.is-exit .rf-intro__vlabel,
 .rf-intro.is-exit .rf-intro__vol {

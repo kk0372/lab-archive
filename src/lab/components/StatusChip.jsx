@@ -22,12 +22,16 @@ export default function StatusChip({ status }) {
     const onMove = (e) => {
       x = e.clientX
       y = e.clientY
+      // 폰: 손가락에 가리지 않게 칩을 손가락 위로 (CSS html.rf-touch), 화면 오른쪽 밖으로 안 나가게
+      if (e.pointerType === 'touch') x = Math.min(x, window.innerWidth - 230)
       if (!raf) raf = requestAnimationFrame(place)
     }
     window.addEventListener('pointermove', onMove, { passive: true })
+    window.addEventListener('pointerdown', onMove, { passive: true })   // 폰은 누르기만 하고 안 움직일 수도
     return () => {
       cancelAnimationFrame(raf)
       window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerdown', onMove)
     }
   }, [])
 

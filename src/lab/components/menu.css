@@ -57,6 +57,12 @@ html.rf-menu-open body {
 html.rf-scrolled .rf-menubar::before {
   opacity: 1;
 }
+/* PC 관찰 틀: 흐림 띠는 패널 왼쪽까지만 (패널 위에 흐림이 묻지 않게) */
+@media (min-width: 821px) {
+  html.rf-shell .rf-menubar::before {
+    right: calc(var(--panel-w) + var(--panel-gap));
+  }
+}
 html.rf-menu-open .rf-menubar::before {
   opacity: 0;
 }
