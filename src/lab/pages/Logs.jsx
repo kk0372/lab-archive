@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useSearchParams } from 'react-router-dom'
+import { getLenis } from '../smooth.js'
 import { TLink } from '../Layout.jsx'
 import {
   fetchSection,
@@ -31,6 +33,45 @@ const hhmm = (d) => `${pad2(d.getHours())}:${pad2(d.getMinutes())}`
 const dayText = (n) =>
   n == null ? 'DAY ???' : n < 1 ? 'PRE-OBS.' : `DAY ${String(n).padStart(3, '0')}`
 const utcDay = (d) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000
+
+/* ── 이동 (리디자인 STEP 7-B) ── */
+const SCROLL_OFFSET = 112   // 위쪽 HUD 바 아래로 맞춤 (px)
+
+function scrollToEl(el, immediate = false) {
+  if (!el) return
+  const lenis = getLenis()
+  if (lenis) {
+    lenis.resize()   // 글이 막 그려졌으면 Lenis가 아는 페이지 길이가 짧을 수 있음
+    lenis.scrollTo(el, { offset: -SCROLL_OFFSET, immediate, force: true })
+  }
+  else {
+    const y = el.getBoundingClientRect().top + window.scrollY - SCROLL_OFFSET
+    window.scrollTo({ top: y, behavior: immediate ? 'auto' : 'smooth' })
+  }
+}
+function scrollToEdge(bottom) {
+  const lenis = getLenis()
+  const y = bottom ? document.documentElement.scrollHeight : 0
+  if (lenis) {
+    lenis.resize()
+    lenis.scrollTo(y, { force: true })
+  }
+  else window.scrollTo({ top: y, behavior: 'smooth' })
+}
+
+/* 찾기 입력 → { n } (DAY 번호) 또는 { key } (날짜 'YYYY-MM-DD'), 못 읽으면 null
+   412 · DAY 412 · D-412 · 2025.03.01 · 2025-3-1 · 25.03.01 */
+function parseFind(raw) {
+  const t = raw.trim().toLowerCase()
+  const day = t.match(/^(?:day|d)?\s*-?\s*(\d{1,4})$/)
+  if (day) return { n: Number(day[1]) }
+  const date = t.match(/^(\d{2}|\d{4})[.\-/ ](\d{1,2})[.\-/ ](\d{1,2})\.?$/)
+  if (date) {
+    const y = date[1].length === 2 ? 2000 + Number(date[1]) : Number(date[1])
+    return { key: `${y}-${pad2(Number(date[2]))}-${pad2(Number(date[3]))}` }
+  }
+  return null
+}
 
 /* 열람 코드로 연 기록을 잠긴 자리에 바꿔 끼움 */
 function merge(rows, opened) {
@@ -211,6 +252,20 @@ export default function Logs() {
     }
   }, [loading, userId])
 
+  /* 처음 열 때 DAY 001(없으면 그 뒤 첫 기록) 자리에서 시작. 필터·순서를 바꿔도 다시 맞춤 */
+  const [target, setTarget] = useState(null)   // 잠깐 강조할 묶음 key
+  const [find, setFind] = useState('')
+  const [findMsg, setFindMsg] = useState(null) // { text, alert }
+  const [findOpen, setFindOpen] = useState(false)
+  const railRef = useRef(null)
+  const findRef = useRef(null)
+  const anchoredFor = useRef(null)
+
+  const startGroup = (list) =>
+    list.find((g) => g.n === 1) ??
+    [...list].filter((g) => g.n != null && g.n >= 1).sort((a, b) => a.n - b.n)[0] ??
+    null
+
   const unlock = async (code) => {
     const r = await unlockClassified(code)
     if (!r.ok) return false
@@ -252,6 +307,89 @@ export default function Logs() {
     }
     return out
   }, [rows, filter, desc])
+
+  useEffect(() => {
+    if (!rows || groups.length === 0) return
+    const sig = `${filter}-${desc}`
+    if (anchoredFor.current === sig) return
+    anchoredFor.current = sig
+    const g = startGroup(groups)
+    if (!g) return
+    // 그림이 다 그려진 뒤에 이동 (Layout의 맨 위로 올리기보다 나중)
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => scrollToEl(document.getElementById(`day-${g.key}`), true)),
+    )
+  }, [rows, groups, filter, desc])
+
+  /* 강조는 잠깐만 */
+  useEffect(() => {
+    if (!target) return
+    const t = setTimeout(() => setTarget(null), 2400)
+    return () => clearTimeout(t)
+  }, [target])
+
+  /* 찾기 창: 열면 입력칸에 바로 커서 / Esc·바깥 누르면 닫힘 / '/' 키로 열기 */
+  useEffect(() => {
+    if (findOpen) findRef.current?.focus()
+  }, [findOpen])
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === 'Escape' && findOpen) setFindOpen(false)
+      const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable
+      if (e.key === '/' && !findOpen && !typing && !e.metaKey && !e.ctrlKey) {
+        e.preventDefault()
+        setFindOpen(true)
+      }
+    }
+    const onDown = (e) => {
+      if (findOpen && railRef.current && !railRef.current.contains(e.target)) setFindOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    window.addEventListener('pointerdown', onDown)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('pointerdown', onDown)
+    }
+  }, [findOpen])
+
+  const goTo = (g) => {
+    if (!g) return
+    setTarget(g.key)
+    scrollToEl(document.getElementById(`day-${g.key}`))
+  }
+
+  const onFind = (e) => {
+    e.preventDefault()
+    const q = parseFind(find)
+    if (!q) {
+      setFindMsg({ text: 'Format: DAY 412 · 2025.03.01', alert: true })
+      return
+    }
+    // 찾는 날 (utc 일 번호)
+    const wantN = q.n ?? null
+    const wantUtc =
+      q.key != null
+        ? utcDay(new Date(`${q.key}T00:00:00`))
+        : utcDay(new Date(`${DAY_ONE}T00:00:00`)) + wantN - 1
+    const label = q.n != null ? dayText(q.n) : q.key.replaceAll('-', '.')
+    const exact = groups.find((g) => utcDay(g.date) === wantUtc)
+    if (exact) {
+      setFindMsg({ text: `${label} — located`, alert: false })
+      return goTo(exact)
+    }
+    // 그날 기록이 없으면 가장 가까운 날
+    let best = null
+    for (const g of groups) {
+      const dist = Math.abs(utcDay(g.date) - wantUtc)
+      if (!best || dist < best.dist) best = { g, dist }
+    }
+    if (!best) return setFindMsg({ text: 'No records.', alert: true })
+    setFindMsg({
+      text: `${label} — unrecorded · nearest ${dayText(best.g.n)} (${fmtDay(best.g.date)})`,
+      alert: false,
+    })
+    goTo(best.g)
+  }
 
   const span =
     stats.first != null
@@ -326,7 +464,11 @@ export default function Logs() {
                   </div>
                 )}
 
-                <section className={`rf-day${pre ? ' is-pre' : ''}`} aria-label={dayText(g.n)}>
+                <section
+                  className={`rf-day${pre ? ' is-pre' : ''}${target === g.key ? ' is-target' : ''}`}
+                  aria-label={dayText(g.n)}
+                  id={`day-${g.key}`}
+                >
                   <div className="rf-day__stamp">
                     <b>{dayText(g.n)}</b>
                     <span className="rf-label rf-mono">{fmtDay(g.date)}</span>
@@ -354,6 +496,85 @@ export default function Logs() {
       <p className="rf-label rf-logs__foot">
         Times recorded in local time. Unrecorded intervals are not errors.
       </p>
+
+      {/* 맨 위 · DAY 001 · 맨 아래 (화면에 고정 → body에 그림) */}
+      {rows &&
+        groups.length > 0 &&
+        createPortal(
+          <nav className="rf-logs__rail" aria-label="Jump" ref={railRef}>
+            <button
+              type="button"
+              className={`rf-logs__railfind${findOpen ? ' is-on' : ''}`}
+              onClick={() => setFindOpen((v) => !v)}
+              aria-expanded={findOpen}
+              aria-controls="rf-logs-findbox"
+              aria-label="Locate a day"
+              title="Locate (/)"
+            >
+              ⌕<span>Find</span>
+            </button>
+
+            {/* DAY·날짜로 찾기 (버튼 왼쪽으로 펼쳐짐) */}
+            <form
+              id="rf-logs-findbox"
+              className={`rf-logs__find${findOpen ? ' is-open' : ''}`}
+              onSubmit={onFind}
+              role="search"
+              noValidate
+              aria-hidden={!findOpen}
+            >
+              <div className="rf-logs__findrow">
+                <label className="rf-label" htmlFor="rf-logs-find">Locate</label>
+                <input
+                  ref={findRef}
+                  id="rf-logs-find"
+                  className="rf-logs__findin rf-mono"
+                  type="text"
+                  autoComplete="off"
+                  spellCheck="false"
+                  placeholder="DAY 412 · 2025.03.01"
+                  value={find}
+                  tabIndex={findOpen ? 0 : -1}
+                  onChange={(e) => {
+                    setFind(e.target.value)
+                    if (findMsg) setFindMsg(null)
+                  }}
+                />
+                <button
+                  type="submit"
+                  className="rf-label rf-logs__findgo"
+                  tabIndex={findOpen ? 0 : -1}
+                  disabled={!find.trim()}
+                >
+                  Go →
+                </button>
+              </div>
+              <span
+                className={`rf-label rf-mono rf-logs__findmsg${findMsg?.alert ? ' is-alert' : ''}`}
+                role="status"
+                aria-live="polite"
+              >
+                {findMsg?.text ?? 'Enter a DAY number or a date.'}
+              </span>
+            </form>
+
+            <button type="button" onClick={() => scrollToEdge(false)} aria-label="Top of records">
+              ↑<span>Top</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => goTo(startGroup(groups))}
+              aria-label="Jump to DAY 001"
+              disabled={!startGroup(groups)}
+            >
+              D<span>001</span>
+            </button>
+            <button type="button" onClick={() => scrollToEdge(true)} aria-label="End of records">
+              ↓<span>End</span>
+            </button>
+          </nav>,
+          document.body,
+        )}
     </main>
   )
 }

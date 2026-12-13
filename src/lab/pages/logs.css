@@ -385,3 +385,138 @@
     left: calc(-1 * var(--sp-4) - 4px);
   }
 }
+/* ==========================================================
+   이동: 찾기 · 오른쪽 이동 버튼 · 찾은 날 강조 (리디자인 STEP 7-B)
+   ========================================================== */
+.rf-logs__find {
+  position: absolute;
+  top: 0;
+  right: calc(100% + 8px);
+  width: min(19rem, calc(100vw - 96px));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--ink-20);
+  border-radius: 4px;
+  background: rgba(238, 241, 238, 0.88);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(8px);
+  transition:
+    opacity var(--dur-fast) linear,
+    transform 260ms var(--ease-out),
+    visibility 0s linear var(--dur-fast);
+}
+.rf-logs__find.is-open {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition:
+    opacity var(--dur-fast) linear,
+    transform 260ms var(--ease-out),
+    visibility 0s;
+}
+.rf-logs__findrow {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.rf-logs__findin {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 0;
+  border: 0;
+  border-bottom: 1px solid var(--ink-20);
+  background: transparent;
+  font-size: var(--fs-label);
+  letter-spacing: 0.06em;
+  color: var(--ink);
+  transition: border-color var(--dur-fast) linear;
+}
+.rf-logs__findin::placeholder {
+  color: var(--ink-40);
+}
+.rf-logs__findin:focus {
+  outline: none;
+  border-bottom-color: var(--ink);
+}
+.rf-logs__findgo {
+  color: var(--ink);
+  transition: opacity var(--dur-fast) linear;
+}
+.rf-logs__findgo:disabled {
+  opacity: 0.35;
+}
+.rf-logs__findmsg {
+  color: var(--ink-60);
+  line-height: 1.4;
+}
+.rf-logs__findmsg.is-alert {
+  color: var(--alert);
+}
+
+/* 찾은 날: 잠깐 옅은 띠 */
+.rf-day.is-target {
+  animation: rf-day-hit 2.4s var(--ease-out);
+}
+@keyframes rf-day-hit {
+  0%, 30% { background: rgba(var(--ink-rgb), 0.05); }
+  100%    { background: transparent; }
+}
+
+/* 오른쪽 이동 버튼 (관찰 화면 오른쪽 가장자리, 패널 앞) */
+.rf-logs__rail {
+  position: fixed;
+  z-index: 7800;   /* 페이지 위, 패널(7900) 아래 */
+  top: 50%;
+  right: calc(var(--view-right, 0px) + var(--hud-inset) + 14px);
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--ink-20);
+  border-radius: 4px;
+  background: rgba(238, 241, 238, 0.7);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.rf-logs__rail > button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 44px;
+  padding: 8px 0;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 1;
+  color: var(--ink);
+  transition: background-color var(--dur-fast) linear;
+}
+.rf-logs__rail > button + button,
+.rf-logs__rail > form + button {
+  border-top: 1px solid var(--ink-10);
+}
+.rf-logs__rail > button span {
+  font-size: 0.5625rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-60);
+}
+.rf-logs__rail > button:hover:not(:disabled),
+.rf-logs__rail > button.is-on {
+  background: rgba(var(--ink-rgb), 0.06);
+}
+.rf-logs__rail > button:disabled {
+  opacity: 0.35;
+}
+@media (max-width: 820px) {
+  .rf-logs__rail {
+    top: auto;
+    right: 12px;
+    bottom: calc(var(--sheet-peek) + var(--sheet-gap) + 56px);
+    transform: none;
+  }
+}

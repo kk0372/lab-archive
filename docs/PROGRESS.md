@@ -146,6 +146,7 @@ api.js 주요 함수: `fetchStubs, fetchPosts, fetchSection, fetchPost, unlockCl
     - STEP 7 Research logs 통합 (2026-12-13 결정. 세부 1~15번도 모두 추천안으로 확정)
       - 세부: 첨부는 기록 한 줄 단위·여러 개 / 글 로그=읽기 화면, 메모=기록 아래 펼침, 메모 제목 없으면 MEMO 01 / 잠금은 첨부마다, 한 번 열면 탭 닫기 전까지 기억, 주인은 비번 없이 / 제목 숨긴 첨부는 [CLASSIFIED] 버튼 / iframe: YouTube·Vimeo·SoundCloud·Spotify / 글쓰기 임시 저장 / Logs는 오래된 것 위, DAY 001에서 시작, DAY·날짜 검색만 / Chronicles 글은 같은 날 기록에 자동으로 붙임(없으면 날짜만 있는 기록), 옮기기 전에 목록 확인 / Chronicles 칸은 `↗ 준비 중` / 읽기 화면 기능(글꼴·크기·읽은 위치·진행선) 유지
       - ✅ 7-A DB (2026-12-13 실행·검증 완료): `supabase/step7-attachments.sql` (attachments 표 + private.attachment_lock + attachment_stubs/open_attachment/set_attachment_lock), 코드 `data/attachments.js`
+      - ✅ 7-B Logs 화면: 처음 열면 DAY 001 위치(필터·순서 바꿔도 다시 맞춤), 오른쪽 고정 버튼 `⌕ Find`(또는 `/` 키)로 펼치는 `Locate` 찾기 창(Esc·바깥 누르면 닫힘. DAY 412 · 412 · 2025.03.01 · 25.3.1, 그날 없으면 가장 가까운 날 + 강조), 이동 버튼 Find / ↑Top / D001 / ↓End (body 포털, 폰은 시트 위). Lenis로 이동 전에 `lenis.resize()` 필수(안 하면 페이지 길이를 짧게 알고 있어서 안 내려감)
       - DAY 기록이 축. 기록마다 `[글 로그]` `[메모]` 첨부 버튼 → 누르면 열림. 목록 위 필터에 `글 로그만 · 메모만`. 날과 상관없는 메모는 날짜만 있는 빈 기록에 붙임
       - 잠금: 글마다 다른 비밀번호, 공통 코드로는 안 열림 (서버 RPC 확인, `unlock_classified`와 같은 방식). 힌트는 선택 칸(비우면 안 보임). 제목 보임/검은 줄은 글마다 선택
       - 글쓰기: HTML 입력 + 이미지 버튼 + 미리보기. iframe은 허용 사이트만(유튜브 등)
