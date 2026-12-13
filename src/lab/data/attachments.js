@@ -152,3 +152,49 @@ export async function deleteAttachment(item) {
   if (error) throw error
   await removeImages(item.images ?? [])
 }
+
+/* ==========================================================
+   날짜 기준 (STEP 7 후속 A): 첨부는 기록에 붙어 있지만 화면에서는 그날(DAY) 아래로 모아 보여줌
+   ========================================================== */
+const KIND_ORDER = { note: 0, memo: 1 }
+
+/* 그날 기록들의 첨부를 한 줄로: 글 로그 먼저, 기록 시각 순, 그 안에서 sort 순.
+   lists = 기록별 첨부 목록 (기록 시각 순서대로). 결과 [{ a, label }] (Log 01 · Memo 01 …) */
+export function orderDay(lists) {
+  const flat = lists.flatMap((list, e) => (list ?? []).map((a) => ({ a, e })))
+  flat.sort(
+    (x, y) =>
+      KIND_ORDER[x.a.kind] - KIND_ORDER[y.a.kind] || x.e - y.e || x.a.sort - y.a.sort || x.a.id - y.a.id,
+  )
+  const count = { note: 0, memo: 0 }
+  return flat.map(({ a }) => {
+    count[a.kind] += 1
+    return { a, label: attachLabel(a, count[a.kind]) }
+  })
+}
+
+/* 날짜 자리: 제목·본문이 없는 기록 = 그날에 첨부만 붙이기 위한 자리 (화면에 기록으로 안 보임) */
+export const isHolder = (r) => !r.locked && !(r.title ?? '').trim() && !(r.body ?? '').trim()
+
+/* 그날의 날짜 자리를 찾고, 없으면 만듦 (주인만). dateKey = 'YYYY-MM-DD' (이 브라우저 시간 기준) */
+export async function ensureDayHolder(dateKey) {
+  const start = new Date(`${dateKey}T00:00:00`)
+  const end = new Date(start)
+  end.setDate(end.getDate() + 1)
+  const { data, error } = await supabase
+    .from('posts')
+    .select('id, title, body')
+    .eq('section', 'logs')
+    .gte('observed_at', start.toISOString())
+    .lt('observed_at', end.toISOString())
+  if (error) throw error
+  const found = (data ?? []).find((r) => isHolder(r))
+  if (found) return found.id
+  const { data: row, error: e2 } = await supabase
+    .from('posts')
+    .insert({ section: 'logs', title: '', body: '', observed_at: start.toISOString(), access: 'public' })
+    .select('id')
+    .single()
+  if (e2) throw e2
+  return row.id
+}

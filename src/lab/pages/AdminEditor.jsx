@@ -28,7 +28,8 @@ const SUBJECTS = [
 const SPEC = {
   visual: { title: 'Title', titleRequired: true, body: 'Note', bodyRows: 4, bodyRequired: false },
   chronicles: { title: 'Title', titleRequired: true, body: 'Narrative', bodyRows: 16, bodyRequired: true },
-  logs: { title: 'Heading — optional', titleRequired: false, body: 'Observation', bodyRows: 8, bodyRequired: true },
+  // 제목·본문 둘 다 비우면 '날짜 자리' (그날에 글 로그·메모만 붙이는 용도)
+  logs: { title: 'Heading — optional', titleRequired: false, body: 'Observation — blank = date holder', bodyRows: 8, bodyRequired: false },
 }
 
 const EMPTY = {

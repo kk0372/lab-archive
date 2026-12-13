@@ -229,7 +229,10 @@ export default function AdminList() {
                     </span>
                   )}
                   <span className="rf-label rf-mono rf-rec__no">#{pad4(p.id)}</span>
-                  <span className="rf-rec__title">{p.title || '(Untitled)'}</span>
+                  <span className="rf-rec__title">
+                    {p.title ||
+                      (section === 'logs' && !(p.body ?? '').trim() ? '(Date holder — files only)' : '(Untitled)')}
+                  </span>
                   <span
                     className={`rf-rec__tag${p.access === 'classified' ? ' is-classified' : ''}`}
                   >

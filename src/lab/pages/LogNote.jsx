@@ -8,6 +8,7 @@ import { useParams } from 'react-router-dom'
 import { TLink, useGo } from '../Layout.jsx'
 import {
   fetchPost,
+  fetchStubs,
   unlockClassified,
   savedCode,
   dayNumber,
@@ -22,7 +23,7 @@ import {
   savedPass,
   forgetPass,
   attachCode,
-  attachLabel,
+  orderDay,
 } from '../data/attachments.js'
 import { Reader } from './Reader.jsx'
 import './admin.css'
@@ -47,23 +48,34 @@ async function loadParent(logId) {
   return r.ok ? r.posts.find((x) => x.id === logId) ?? null : null
 }
 
+const localKey = (iso) => {
+  const d = new Date(iso)
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`
+}
+
 async function loadNote(id, owner) {
-  const byLog = await fetchAttachmentStubs()
+  const [byLog, posts] = await Promise.all([fetchAttachmentStubs(), fetchStubs()])
   let stub = null
-  let siblings = []
   for (const list of byLog.values()) {
-    const hit = list.find((a) => a.id === id)
-    if (hit) {
-      stub = hit
-      siblings = list.filter((a) => a.kind === hit.kind)
-      break
-    }
+    stub = list.find((a) => a.id === id) ?? null
+    if (stub) break
   }
   if (!stub || stub.kind !== 'note') return { kind: 'missing' }
 
+  // 번호는 Research logs 화면과 같게: 그날 기록들의 첨부를 모아서 매김 (Log 01, 02 …)
+  const whenOf = (p) => p.observed_at ?? p.created_at
+  const logs = posts.filter((p) => p.section === 'logs')
+  const mine = logs.find((p) => p.id === stub.log_id)
+  const sameDay = mine
+    ? logs
+        .filter((p) => localKey(whenOf(p)) === localKey(whenOf(mine)))
+        .sort((a, b) => new Date(whenOf(a)) - new Date(whenOf(b)))
+    : []
+  const ordered = orderDay(sameDay.map((p) => byLog.get(p.id)))
+  const label = ordered.find((x) => x.a.id === id)?.label ?? 'Log'
+
   const parent = await loadParent(stub.log_id)
-  const n = siblings.findIndex((a) => a.id === id) + 1
-  const base = { stub, parent, n }
+  const base = { stub, parent, label, when: mine ? whenOf(mine) : null }
 
   if (owner || !stub.locked || savedPass(id)) {
     const r = await openAttachment(id)
@@ -210,14 +222,10 @@ export default function LogNote() {
 
   const kind = valid ? state.kind : 'missing'
   const code = state.stub ? attachCode(state.stub) : '—'
-  const label = state.stub ? attachLabel(state.stub, state.n) : 'Log'
+  const label = state.label ?? 'Log'
   const parent = state.parent
-  const when = parent ? parent.observed_at ?? parent.created_at : null
-  const entry = parent
-    ? `${dayText(dayNumber(when))} · #${pad4(parent.id)}`
-    : state.stub
-      ? `#${pad4(state.stub.log_id)}`
-      : '—'
+  const when = state.when ?? (parent ? parent.observed_at ?? parent.created_at : null)
+  const entry = when ? `${dayText(dayNumber(when))} · ${fmtDate(when)}` : '—'
 
   const statusText = {
     loading: 'Retrieving…',
@@ -236,7 +244,7 @@ export default function LogNote() {
 
       <div className="rf-read__bar">
         <TLink to={backTo} className="rf-label rf-read__back">
-          ← {parent ? dayText(dayNumber(when)) : 'Research logs'}
+          ← {when ? dayText(dayNumber(when)) : 'Research logs'}
         </TLink>
         <span className={`rf-label rf-mono${kind === 'failed' ? ' rf-admin__alert' : ''}`}>
           {statusText}
@@ -279,7 +287,7 @@ export default function LogNote() {
           access={state.item.locked ? 'passphrase' : 'public'}
           editTo={`/admin/logs/${state.item.log_id}?from=${encodeURIComponent(`/logs/note/${state.item.id}`)}`}
           spec={[
-            ['Entry', entry],
+            ['Day', entry],
             ['Attached', label],
           ]}
         />

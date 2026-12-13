@@ -672,3 +672,37 @@
   opacity: 0;
   transition: none;
 }
+
+/* ==========================================================
+   날짜 기준 첨부 (STEP 7 후속 A): 그날 글 로그·메모를 날짜 칸 맨 위에 모음
+   ========================================================== */
+.rf-day__files {
+  margin-bottom: var(--sp-4);
+}
+.rf-day__files .rf-att {
+  margin-top: 0;
+}
+.rf-day__files.is-only {
+  margin-bottom: 0;
+}
+.rf-day__add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-3);
+  margin-top: var(--sp-2);
+  color: var(--ink-40);
+}
+.rf-day__add button,
+.rf-day__holder {
+  padding: 0;
+  color: var(--ink-40);
+  transition: color var(--dur-fast) linear;
+}
+.rf-day__add button:hover,
+.rf-day__holder:hover {
+  color: var(--ink);
+}
+.rf-day__holder {
+  margin-left: auto;
+}

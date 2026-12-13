@@ -152,6 +152,7 @@ api.js 주요 함수: `fetchStubs, fetchPosts, fetchSection, fetchPost, unlockCl
       - ✅ 7-E Chronicles 정리 (2026-12-13): 글은 #36 'Hello' 하나뿐이라 그 날짜(2026.12.13)로 빈 기록 #37을 만들고 글 로그 #10으로 옮긴 뒤 #36 삭제(사용자 OK). `Chronicles.jsx`·`ChronicleRead.jsx` 삭제, 읽기 화면은 `pages/Reader.jsx`로 떼어 냄(chronicles.css는 Reader가 계속 씀). `/chronicles/:id` → `/logs`로 보냄. PAGES 04는 `soon: true`(패널·INDEX에서 흐리게, 안 눌림). 학회 홈페이지가 생기면 `href: 'https://…'`만 넣으면 패널에서 ↗ 바깥 링크로 열림. 관리 콘솔에서 Chronicles 칸 빠짐
     - ✅ STEP 7 끝
     - 다듬기 (2026-12-13): 폰 시트에서 다른 메뉴를 누르면 시트는 바로 내려가고 어둠막만 새 페이지가 올 때까지 남았다가 0.6초에 걸쳐 걷힘(`leaving` 상태, `rf-veil-out`) / 폰 필터(Logs·Visual)는 위 ALL 한 칸 + 아래 S-01·S-02 반반, 글자 한 줄(320px에서도 들어감), 첨부 종류는 3칸 / Logs 처음 들어올 때 `useLayoutEffect`로 그리기 전에 DAY 001로 옮기고 그때까지 `.rf-logs.is-settling`(숨김)
+    - ✅ 날짜 기준 첨부 (A안, 2026-12-13 결정): DB는 그대로(첨부는 기록에 붙음), 화면만 날짜 기준. Logs에서 그날 기록들의 첨부를 모아 날짜 칸 맨 위에 보여줌(`orderDay`: 글 로그 먼저·기록 시각 순, 번호도 그날 기준 — LogNote도 같은 번호). 제목·본문 없는 logs 글 = '날짜 자리'(`isHolder`): 기록으로 안 보이고 개수에도 안 셈, 첨부 없는 빈 날은 방문자에게 숨김. 주인은 날짜마다 `+ Log · + Memo`(`ensureDayHolder`가 그날 자리를 찾거나 만듦) + `Date holder #id` 편집 링크. 관리 편집기에서 logs 본문 비우면 날짜 자리. 필터 Logs·Memos는 그날 첨부 기준, 숫자는 첨부 개수. B안(DB에 날짜 칸)은 안 함
       - DAY 기록이 축. 기록마다 `[글 로그]` `[메모]` 첨부 버튼 → 누르면 열림. 목록 위 필터에 `글 로그만 · 메모만`. 날과 상관없는 메모는 날짜만 있는 빈 기록에 붙임
       - 잠금: 글마다 다른 비밀번호, 공통 코드로는 안 열림 (서버 RPC 확인, `unlock_classified`와 같은 방식). 힌트는 선택 칸(비우면 안 보임). 제목 보임/검은 줄은 글마다 선택
       - 글쓰기: HTML 입력 + 이미지 버튼 + 미리보기. iframe은 허용 사이트만(유튜브 등)

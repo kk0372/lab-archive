@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useSearchParams } from 'react-router-dom'
 import { getLenis } from '../smooth.js'
-import { TLink } from '../Layout.jsx'
+import { TLink, useGo } from '../Layout.jsx'
 import {
   fetchSection,
   unlockClassified,
@@ -19,7 +19,9 @@ import {
   openAttachment,
   savedPass,
   forgetPass,
-  attachLabel,
+  orderDay,
+  isHolder,
+  ensureDayHolder,
 } from '../data/attachments.js'
 import { sanitizeHtml } from '../data/html.js'
 import './logs.css'
@@ -209,17 +211,11 @@ function MemoPanel({ stub, label, owner }) {
 }
 
 /* ── 첨부 줄: [Log 01 제목] [Memo 01] ── */
-function Attachments({ list, owner }) {
+/* items: orderDay() 결과 [{ a, label }] — 그날 기록들의 첨부를 모은 것 */
+function Attachments({ items, owner }) {
   const [open, setOpen] = useState(null) // 펼친 메모 id
-  if (!list?.length) return null
+  if (!items?.length) return null
 
-  const count = { note: 0, memo: 0 }
-  const order = { note: 0, memo: 1 }   // 글 로그 먼저
-  const sorted = [...list].sort((x, y) => order[x.kind] - order[y.kind] || x.sort - y.sort || x.id - y.id)
-  const items = sorted.map((a) => {
-    count[a.kind] += 1
-    return { a, label: attachLabel(a, count[a.kind]) }
-  })
   const opened = items.find((x) => x.a.id === open)
 
   const name = (a) => {
@@ -270,8 +266,39 @@ function Attachments({ list, owner }) {
   )
 }
 
+/* ── 주인: 이 날짜에 글 로그·메모 붙이기 (날짜 자리가 없으면 만듦) ── */
+function DayAdd({ dateKey, holder }) {
+  const go = useGo()
+  const [busy, setBusy] = useState(false)
+  const back = encodeURIComponent(`/logs?at=${holder?.id ?? ''}`)
+
+  const add = async (kind) => {
+    if (busy) return
+    setBusy(true)
+    try {
+      const id = holder?.id ?? (await ensureDayHolder(dateKey))
+      go(`/admin/logs/${id}/attach/new?kind=${kind}&from=${encodeURIComponent(`/logs?at=${id}`)}`)
+    } catch (err) {
+      console.warn('[RF-01] day holder failed:', err)
+      setBusy(false)
+    }
+  }
+
+  return (
+    <p className="rf-label rf-day__add">
+      <button type="button" onClick={() => add('note')} disabled={busy}>+ Log</button>
+      <button type="button" onClick={() => add('memo')} disabled={busy}>+ Memo</button>
+      {holder && (
+        <TLink to={`/admin/logs/${holder.id}?from=${back}`} className="rf-day__holder">
+          Date holder #{pad4(holder.id)}
+        </TLink>
+      )}
+    </p>
+  )
+}
+
 /* ── 공개(또는 열린) 기록 ── */
-function Entry({ r, owner, attachments, hit }) {
+function Entry({ r, owner, hit }) {
   const d = when(r)
   const long = (r.body ?? '').length > LONG
   const [open, setOpen] = useState(!long)
@@ -293,8 +320,6 @@ function Entry({ r, owner, attachments, hit }) {
       {r.title && <h3 className="rf-log__title">{r.title}</h3>}
 
       <p className={`rf-log__body${open ? '' : ' is-clamped'}`}>{r.body}</p>
-
-      <Attachments list={attachments} owner={owner === true} />
 
       <div className="rf-log__foot">
         {long && (
@@ -477,6 +502,7 @@ export default function Logs() {
   const stats = useMemo(() => {
     const c = { all: 0, yeon: 0, evie: 0, classified: 0, first: null, last: null }
     for (const r of rows ?? []) {
+      if (isHolder(r)) continue   // 날짜 자리는 기록으로 안 셈
       c.all += 1
       if (r.locked || r.access === 'classified') c.classified += 1
       if (!r.locked) for (const s of r.subjects ?? []) if (s in c) c[s] += 1
@@ -494,7 +520,6 @@ export default function Logs() {
     if (!rows) return []
     let shown =
       filter === 'all' ? rows : rows.filter((r) => !r.locked && r.subjects?.includes(filter))
-    if (kindFilter) shown = shown.filter((r) => attach.get(r.id)?.some((a) => a.kind === kindFilter))
     const list = [...shown].sort((a, b) => (when(a) - when(b)) * (desc ? -1 : 1))
     const out = []
     for (const r of list) {
@@ -507,16 +532,20 @@ export default function Logs() {
       }
       g.items.push(r)
     }
-    return out
-  }, [rows, filter, desc, kindFilter, attach])
+    // 그날 첨부 (날짜 기준) + 첨부 종류로 거르기
+    for (const g of out) {
+      g.files = orderDay(g.items.filter((r) => !r.locked).map((r) => attach.get(r.id)))
+      g.entries = g.items.filter((r) => !isHolder(r))
+    }
+    // 빈 날짜 자리만 남은 날은 방문자에게 안 보임
+    const live = out.filter((g) => g.entries.length || g.files.length || owner === true)
+    return kindFilter ? live.filter((g) => g.files.some((x) => x.a.kind === kindFilter)) : live
+  }, [rows, filter, desc, kindFilter, attach, owner])
 
   /* 종류별 첨부가 붙은 기록 수 */
   const kindCount = useMemo(() => {
     const c = { note: 0, memo: 0 }
-    for (const list of attach.values()) {
-      if (list.some((a) => a.kind === 'note')) c.note += 1
-      if (list.some((a) => a.kind === 'memo')) c.memo += 1
-    }
+    for (const list of attach.values()) for (const a of list) c[a.kind] += 1
     return c
   }, [attach])
 
@@ -530,9 +559,11 @@ export default function Logs() {
     if (anchoredFor.current === sig) return
     anchoredFor.current = sig
     if (at) setParam('at', null)   // 한 번 쓰고 주소에서 뺌
-    if (at && groups.some((x) => x.items.some((r) => r.id === at))) {
-      setHitLog(at)
-      scrollToEl(document.getElementById(`log-${at}`), true)
+    const atGroup = at ? groups.find((x) => x.items.some((r) => r.id === at)) : null
+    if (atGroup) {
+      // 글 로그에서 돌아옴: 그날로 (첨부는 날짜 칸에 있음)
+      setTarget(atGroup.key)
+      scrollToEl(document.getElementById(`day-${atGroup.key}`), true)
       setSettled(true)
       return
     }
@@ -717,22 +748,26 @@ export default function Logs() {
                     <b>{dayText(g.n)}</b>
                     <span className="rf-label rf-mono">{fmtDay(g.date)}</span>
                     <span className="rf-label rf-mono rf-day__count">
-                      {pad2(g.items.length)} entr{g.items.length > 1 ? 'ies' : 'y'}
+                      {g.entries.length
+                        ? `${pad2(g.entries.length)} entr${g.entries.length > 1 ? 'ies' : 'y'}`
+                        : 'No entry'}
+                      {g.files.length > 0 && ` · ${pad2(g.files.length)} file${g.files.length > 1 ? 's' : ''}`}
                     </span>
                   </div>
 
                   <div className="rf-day__entries">
-                    {g.items.map((r) =>
+                    {/* 그날 첨부 (글 로그 · 메모) */}
+                    {(g.files.length > 0 || owner === true) && (
+                      <div className={`rf-day__files${g.entries.length ? '' : ' is-only'}`}>
+                        <Attachments key={`${g.key}-${g.files.length}`} items={g.files} owner={owner === true} />
+                        {owner === true && <DayAdd dateKey={g.key} holder={g.items.find(isHolder)} />}
+                      </div>
+                    )}
+                    {g.entries.map((r) =>
                       r.locked ? (
                         <LockedEntry key={`c-${r.id}`} r={r} onUnlock={unlock} />
                       ) : (
-                        <Entry
-                          key={r.id}
-                          r={r}
-                          owner={owner}
-                          attachments={attach.get(r.id)}
-                          hit={hitLog === r.id}
-                        />
+                        <Entry key={r.id} r={r} owner={owner} hit={hitLog === r.id} />
                       ),
                     )}
                   </div>
