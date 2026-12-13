@@ -189,7 +189,7 @@ function AccessPanel({ count, mode, onUnlock }) {
       {(mode === 'sealed' || mode === 'checking') && (
         <form onSubmit={submit} noValidate>
           <p className="rf-sub__accesstext">
-            열람 제한 상태. 제한 해제를 위해 열람 코드를 입력할 것.
+            열람 제한 상태. 열람 코드를 입력할 것.
           </p>
           <label className="rf-field">
             <span className="rf-label rf-field__label">(열람 코드)</span>
