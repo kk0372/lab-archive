@@ -1,0 +1,88 @@
+/* RF-01 / 관리: 첨부 목록 (STEP 7-D) */
+.rf-attadm {
+  margin-top: var(--sp-7, 64px);
+  padding-top: var(--sp-5);
+  border-top: var(--line);
+}
+.rf-attadm__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--sp-3);
+}
+.rf-attadm__add {
+  display: flex;
+  gap: 6px;
+}
+.rf-attadm__new {
+  padding: 7px 12px;
+  border: 1px solid var(--ink);
+  color: var(--ink);
+  transition: background-color var(--dur-fast) linear, color var(--dur-fast) linear;
+}
+.rf-attadm__new:hover {
+  background: var(--ink);
+  color: var(--paper-light);
+}
+.rf-attadm__empty {
+  margin-top: var(--sp-4);
+  color: var(--ink-40);
+}
+.rf-attadm__group {
+  margin-top: var(--sp-5);
+}
+.rf-attadm__list {
+  margin: var(--sp-2) 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: var(--line);
+}
+.rf-attadm__row {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--sp-3);
+  padding: 12px 0;
+  border-bottom: var(--line);
+}
+.rf-attadm__no {
+  color: var(--ink);
+}
+.rf-attadm__title {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.rf-attadm__title .is-dim {
+  font-style: normal;
+  color: var(--ink-40);
+}
+.rf-attadm__meta {
+  color: var(--ink-40);
+}
+.rf-attadm__acts {
+  display: flex;
+  gap: var(--sp-3);
+}
+.rf-attadm__acts > * {
+  padding: 0;
+  color: var(--ink-60);
+  transition: color var(--dur-fast) linear;
+}
+.rf-attadm__acts > *:hover:not(:disabled) {
+  color: var(--ink);
+}
+.rf-attadm__acts > :disabled {
+  opacity: 0.3;
+}
+.rf-attadm__acts .is-warn {
+  color: var(--alert);
+}
+@media (max-width: 600px) {
+  .rf-attadm__row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+}

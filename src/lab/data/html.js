@@ -127,8 +127,24 @@ function plainToHtml(text) {
     .join('')
 }
 
+/* HTML과 줄글이 섞여 있어도: 빈 줄로 나뉜 덩어리 중 블록 태그가 없는 것은 문단으로 */
+const BLOCK = /<(p|h[2-4]|figure|iframe|blockquote|ul|ol|li|hr|div|table|pre|img)\b/i
+function mixedToHtml(text) {
+  if (/<pre\b/i.test(text)) return text
+  return text
+    .split(/\n{2,}/)
+    .map((c) => c.trim())
+    .filter(Boolean)
+    .map((c) => {
+      if (BLOCK.test(c)) return c
+      if (/^(-{3,}|\*{3,})$/.test(c)) return '<hr>'
+      return `<p>${c.replace(/\n/g, '<br>')}</p>`
+    })
+    .join('\n')
+}
+
 export function sanitizeHtml(input = '') {
-  const src = /<[a-z][\s\S]*>/i.test(input) ? input : plainToHtml(input)
+  const src = /<[a-z][\s\S]*>/i.test(input) ? mixedToHtml(input) : plainToHtml(input)
   const doc = new DOMParser().parseFromString(`<body>${src}</body>`, 'text/html')
   clean(doc.body, doc)
   return doc.body.innerHTML
@@ -138,4 +154,60 @@ export function sanitizeHtml(input = '') {
 export function htmlText(input = '') {
   const doc = new DOMParser().parseFromString(`<body>${input}</body>`, 'text/html')
   return (doc.body.textContent ?? '').replace(/\s+/g, ' ').trim()
+}
+
+/* 영상·음악 주소(또는 iframe 코드) → 허용된 iframe 코드. 못 읽으면 null (STEP 7-D) */
+export function embedFromUrl(raw = '') {
+  let t = raw.trim()
+  const fromCode = t.match(/<iframe[^>]*\ssrc=["']([^"']+)["']/i)
+  if (fromCode) t = fromCode[1]
+  let url
+  try {
+    url = new URL(t)
+  } catch {
+    return null
+  }
+  const host = url.hostname.replace(/^www\.|^m\./, '')
+  let src = null
+  let title = 'Embedded media'
+
+  if (host === 'youtu.be' || host.endsWith('youtube.com') || host.endsWith('youtube-nocookie.com')) {
+    const id =
+      host === 'youtu.be'
+        ? url.pathname.slice(1)
+        : url.searchParams.get('v') ?? url.pathname.match(/\/(?:embed|shorts|live)\/([\w-]+)/)?.[1]
+    if (id && /^[\w-]{6,}$/.test(id)) {
+      const start = Number.parseInt(url.searchParams.get('t') ?? url.searchParams.get('start') ?? '', 10)
+      src = `https://www.youtube-nocookie.com/embed/${id}${start > 0 ? `?start=${start}` : ''}`
+      title = 'YouTube video'
+    }
+  } else if (host === 'vimeo.com' || host === 'player.vimeo.com') {
+    const id = url.pathname.match(/(\d{5,})/)?.[1]
+    if (id) {
+      src = `https://player.vimeo.com/video/${id}`
+      title = 'Vimeo video'
+    }
+  } else if (host === 'open.spotify.com') {
+    const m = url.pathname.match(/^\/(?:embed\/)?(?:intl-[\w-]+\/)?(track|album|playlist|episode|show|artist)\/(\w+)/)
+    if (m) {
+      src = `https://open.spotify.com/embed/${m[1]}/${m[2]}`
+      title = 'Spotify player'
+    }
+  } else if (host === 'w.soundcloud.com') {
+    src = url.href
+    title = 'SoundCloud player'
+  } else if (host === 'soundcloud.com' || host === 'on.soundcloud.com') {
+    src = `https://w.soundcloud.com/player/?url=${encodeURIComponent(url.origin + url.pathname)}&visual=false`
+    title = 'SoundCloud player'
+  }
+
+  if (!src || !embedAllowed(src)) return null
+  return `<iframe src="${src}" title="${title}"></iframe>`
+}
+
+/* 본문에 쓰인 저장소 이미지 경로 (저장할 때 images 칸을 본문에서 다시 만듦) */
+export function storagePathsIn(html = '') {
+  const out = new Set()
+  for (const m of html.matchAll(/<img[^>]*\ssrc=["']((?:logs|visual|chronicles)\/[\w./-]+)["']/gi)) out.add(m[1])
+  return [...out]
 }

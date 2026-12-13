@@ -6,6 +6,7 @@ import LabPreview from './LabPreview.jsx'
 import Admin from './pages/Admin.jsx'
 import AdminList from './pages/AdminList.jsx'
 import AdminEditor from './pages/AdminEditor.jsx'
+import AttachEditor from './pages/AttachEditor.jsx'   // 글 로그·메모 쓰기 (STEP 7-D)
 import Visual from './pages/Visual.jsx'
 import VisualDetail from './pages/VisualDetail.jsx'
 import Logs from './pages/Logs.jsx'
@@ -72,6 +73,7 @@ export default function AppRoutes() {
         <Route path="/admin/:section" element={<AdminList />} />
         <Route path="/admin/:section/new" element={<AdminEditor />} />
         <Route path="/admin/:section/:id" element={<AdminEditor />} />
+        <Route path="/admin/logs/:id/attach/:aid" element={<AttachEditor />} />
 
         <Route
           path="*"

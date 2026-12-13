@@ -15,6 +15,7 @@ import {
 } from '../data/api.js'
 import { useAuth } from '../data/auth.js'
 import ImageField from '../components/ImageField.jsx'
+import AttachmentsAdmin from '../components/AttachmentsAdmin.jsx'
 import './admin.css'
 import './editor.css'
 
@@ -583,6 +584,16 @@ export default function AdminEditor() {
           </p>
         </div>
       </form>
+
+      {/* 첨부: 글 로그 · 메모 (STEP 7-D) */}
+      {section === 'logs' &&
+        (isNew ? (
+          <p className="rf-label rf-attadm__empty rf-attadm--new">
+            Commit this entry first — then attach logs and memos.
+          </p>
+        ) : (
+          <AttachmentsAdmin logId={postId} from={from} />
+        ))}
     </main>
   )
 }
