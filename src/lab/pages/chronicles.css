@@ -621,3 +621,17 @@
     letter-spacing: 0.02em;
   }
 }
+/* 글 로그 잠금 화면 (STEP 7-C) */
+.rf-read__title--gate {
+  margin-top: var(--sp-3);
+  font-size: clamp(1.5rem, 3cqi, 2.25rem);
+}
+.rf-read__hint {
+  margin-top: var(--sp-3);
+  color: var(--ink-60);
+}
+.rf-read__hint span {
+  color: var(--ink);
+  text-transform: none;
+  letter-spacing: 0.02em;
+}

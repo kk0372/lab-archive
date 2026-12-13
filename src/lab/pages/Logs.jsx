@@ -14,12 +14,26 @@ import {
   pad4,
 } from '../data/api.js'
 import { useAuth } from '../data/auth.js'
+import {
+  fetchAttachmentStubs,
+  openAttachment,
+  savedPass,
+  forgetPass,
+  attachLabel,
+} from '../data/attachments.js'
+import { sanitizeHtml } from '../data/html.js'
 import './logs.css'
 
 const FILTERS = [
   { id: 'all', label: 'All' },
   { id: 'yeon', label: '서예온', code: 'S-01' },
   { id: 'evie', label: '이비', code: 'S-02' },
+]
+/* 첨부 종류로 거르기 (STEP 7-C) */
+const KIND_FILTERS = [
+  { id: null, label: 'Any' },
+  { id: 'note', label: 'Logs' },
+  { id: 'memo', label: 'Memos' },
 ]
 const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const LONG = 700 // 이 글자 수를 넘으면 접어서 보여줌
@@ -90,15 +104,181 @@ function Swatches({ subjects }) {
   )
 }
 
+/* ── 메모: 기록 아래 펼침 (잠긴 메모는 그 메모의 비밀번호로) ── */
+function MemoPanel({ stub, label, owner }) {
+  const [state, setState] = useState({ kind: 'loading' }) // loading | open | locked | failed
+  const [pass, setPass] = useState('')
+  const [status, setStatus] = useState('idle')
+  const [attempts, setAttempts] = useState(0)
+  const busy = status === 'busy'
+
+  useEffect(() => {
+    let alive = true
+    ;(async () => {
+      if (!(owner || !stub.locked || savedPass(stub.id))) return setState({ kind: 'locked' })
+      const r = await openAttachment(stub.id)
+      if (!alive) return
+      if (r.ok) setState({ kind: 'open', item: r.item })
+      else if (r.reason === 'denied') {
+        forgetPass(stub.id)
+        setState({ kind: 'locked' })
+      } else setState({ kind: 'failed' })
+    })()
+    return () => {
+      alive = false
+    }
+  }, [stub.id, stub.locked, owner])
+
+  const submit = async (e) => {
+    e.preventDefault()
+    if (busy || !pass) return
+    setStatus('busy')
+    const r = await openAttachment(stub.id, pass)
+    if (!r.ok) {
+      setAttempts((n) => n + 1)
+      setStatus('error')
+      setPass('')
+      return
+    }
+    setState({ kind: 'open', item: r.item })
+  }
+
+  const html = useMemo(
+    () => (state.kind === 'open' ? sanitizeHtml(state.item.body) : ''),
+    [state],
+  )
+
+  return (
+    <div className="rf-memo" id={`rf-memo-${stub.id}`} role="region" aria-label={label}>
+      <div className="rf-memo__head">
+        <span className="rf-label rf-mono">{label}</span>
+        {state.kind === 'open' && state.item.title && (
+          <b className="rf-memo__title">{state.item.title}</b>
+        )}
+      </div>
+
+      {state.kind === 'loading' && (
+        <p className="rf-label rf-logs__blink">{stub.locked ? 'Verifying…' : 'Retrieving…'}</p>
+      )}
+      {state.kind === 'failed' && (
+        <p className="rf-label rf-log__msg is-alert">Retrieval failed — try again.</p>
+      )}
+      {state.kind === 'open' &&
+        (html ? (
+          <div className="rf-html rf-memo__body" dangerouslySetInnerHTML={{ __html: html }} />
+        ) : (
+          <p className="rf-label">—</p>
+        ))}
+      {state.kind === 'locked' && (
+        <form className="rf-log__unlock" onSubmit={submit} noValidate>
+          {stub.hint && (
+            <p className="rf-label rf-mono rf-memo__hint">
+              Hint — <span>{stub.hint}</span>
+            </p>
+          )}
+          <input
+            className="rf-log__input"
+            type="password"
+            autoComplete="off"
+            spellCheck="false"
+            placeholder="Passphrase"
+            aria-label={`Passphrase for ${label}`}
+            autoFocus
+            value={pass}
+            onChange={(e) => {
+              setPass(e.target.value)
+              if (status === 'error') setStatus('idle')
+            }}
+          />
+          <button type="submit" className="rf-label rf-log__go" disabled={busy || !pass}>
+            {busy ? 'Verifying…' : 'Open →'}
+          </button>
+          <span
+            className={`rf-label rf-log__msg${status === 'error' ? ' is-alert' : ''}`}
+            role="status"
+            aria-live="polite"
+          >
+            {status === 'error'
+              ? `Access denied · attempt ${pad2(attempts)}`
+              : 'This memo has its own passphrase. The access code does not open it.'}
+          </span>
+        </form>
+      )}
+    </div>
+  )
+}
+
+/* ── 첨부 줄: [Log 01 제목] [Memo 01] ── */
+function Attachments({ list, owner }) {
+  const [open, setOpen] = useState(null) // 펼친 메모 id
+  if (!list?.length) return null
+
+  const count = { note: 0, memo: 0 }
+  const order = { note: 0, memo: 1 }   // 글 로그 먼저
+  const sorted = [...list].sort((x, y) => order[x.kind] - order[y.kind] || x.sort - y.sort || x.id - y.id)
+  const items = sorted.map((a) => {
+    count[a.kind] += 1
+    return { a, label: attachLabel(a, count[a.kind]) }
+  })
+  const opened = items.find((x) => x.a.id === open)
+
+  const name = (a) => {
+    if (a.title_hidden && !owner) return <span className="rf-att__redact">[Classified]</span>
+    if (a.title) return <span className="rf-att__name">{a.title}</span>
+    return a.kind === 'note' ? <span className="rf-att__name is-dim">(Untitled)</span> : null
+  }
+  const tags = (a) => (
+    <>
+      {a.locked && <i className="rf-att__tag">Locked</i>}
+      {owner && a.title_hidden && <i className="rf-att__tag">Title hidden</i>}
+    </>
+  )
+
+  return (
+    <div className="rf-att">
+      <ul className="rf-att__row" aria-label="Attachments">
+        {items.map(({ a, label }) => (
+          <li key={a.id}>
+            {a.kind === 'note' ? (
+              <TLink to={`/logs/note/${a.id}`} className="rf-att__chip">
+                <b>{label}</b>
+                {name(a)}
+                {tags(a)}
+                <span aria-hidden="true">↗</span>
+              </TLink>
+            ) : (
+              <button
+                type="button"
+                className={`rf-att__chip${open === a.id ? ' is-on' : ''}`}
+                aria-expanded={open === a.id}
+                aria-controls={`rf-memo-${a.id}`}
+                onClick={() => setOpen((v) => (v === a.id ? null : a.id))}
+              >
+                <b>{label}</b>
+                {name(a)}
+                {tags(a)}
+                <span aria-hidden="true">{open === a.id ? '−' : '+'}</span>
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {opened && (
+        <MemoPanel key={opened.a.id} stub={opened.a} label={opened.label} owner={owner === true} />
+      )}
+    </div>
+  )
+}
+
 /* ── 공개(또는 열린) 기록 ── */
-function Entry({ r, owner }) {
+function Entry({ r, owner, attachments, hit }) {
   const d = when(r)
   const long = (r.body ?? '').length > LONG
   const [open, setOpen] = useState(!long)
   const classified = r.access === 'classified'
 
   return (
-    <article className="rf-log" id={`log-${r.id}`}>
+    <article className={`rf-log${hit ? ' is-target' : ''}`} id={`log-${r.id}`}>
       <header className="rf-log__head">
         <span className="rf-log__time">{hhmm(d)}</span>
         <span className="rf-label rf-mono">#{pad4(r.id)}</span>
@@ -113,6 +293,8 @@ function Entry({ r, owner }) {
       {r.title && <h3 className="rf-log__title">{r.title}</h3>}
 
       <p className={`rf-log__body${open ? '' : ' is-clamped'}`}>{r.body}</p>
+
+      <Attachments list={attachments} owner={owner === true} />
 
       <div className="rf-log__foot">
         {long && (
@@ -214,7 +396,11 @@ export default function Logs() {
   const [failed, setFailed] = useState(false)
   const [params, setParams] = useSearchParams()
 
+  const [attach, setAttach] = useState(() => new Map()) // 기록 id → 첨부 목록
   const rawS = params.get('s')
+  const rawK = params.get('k')
+  const kindFilter = rawK === 'note' || rawK === 'memo' ? rawK : null
+  const at = Number(params.get('at')) || null   // 글 로그에서 돌아올 때: 이 기록으로
   const filter = FILTERS.some((f) => f.id === rawS) ? rawS : 'all'
   const desc = params.get('o') === 'desc'
 
@@ -238,7 +424,15 @@ export default function Logs() {
           const u = await unlockClassified(code)
           if (u.ok) r = merge(r, u.posts)
         }
-        if (alive) setRows(r)
+        // 첨부 목록 (실패해도 기록은 보여줌)
+        const a = await fetchAttachmentStubs().catch((err) => {
+          console.warn('[RF-01] attachments unavailable:', err)
+          return new Map()
+        })
+        if (alive) {
+          setAttach(a)
+          setRows(r)
+        }
       } catch (err) {
         console.warn('[RF-01] logs unavailable:', err)
         if (alive) {
@@ -254,6 +448,7 @@ export default function Logs() {
 
   /* 처음 열 때 DAY 001(없으면 그 뒤 첫 기록) 자리에서 시작. 필터·순서를 바꿔도 다시 맞춤 */
   const [target, setTarget] = useState(null)   // 잠깐 강조할 묶음 key
+  const [hitLog, setHitLog] = useState(null)   // 잠깐 강조할 기록 id
   const [find, setFind] = useState('')
   const [findMsg, setFindMsg] = useState(null) // { text, alert }
   const [findOpen, setFindOpen] = useState(false)
@@ -270,6 +465,10 @@ export default function Logs() {
     const r = await unlockClassified(code)
     if (!r.ok) return false
     setRows((list) => merge(list ?? [], r.posts))
+    // 열린 기록의 첨부도 이제 보임
+    fetchAttachmentStubs()
+      .then(setAttach)
+      .catch(() => {})
     return true
   }
 
@@ -291,8 +490,9 @@ export default function Logs() {
   /* 날짜별 묶음 */
   const groups = useMemo(() => {
     if (!rows) return []
-    const shown =
+    let shown =
       filter === 'all' ? rows : rows.filter((r) => !r.locked && r.subjects?.includes(filter))
+    if (kindFilter) shown = shown.filter((r) => attach.get(r.id)?.some((a) => a.kind === kindFilter))
     const list = [...shown].sort((a, b) => (when(a) - when(b)) * (desc ? -1 : 1))
     const out = []
     for (const r of list) {
@@ -306,20 +506,44 @@ export default function Logs() {
       g.items.push(r)
     }
     return out
-  }, [rows, filter, desc])
+  }, [rows, filter, desc, kindFilter, attach])
+
+  /* 종류별 첨부가 붙은 기록 수 */
+  const kindCount = useMemo(() => {
+    const c = { note: 0, memo: 0 }
+    for (const list of attach.values()) {
+      if (list.some((a) => a.kind === 'note')) c.note += 1
+      if (list.some((a) => a.kind === 'memo')) c.memo += 1
+    }
+    return c
+  }, [attach])
 
   useEffect(() => {
     if (!rows || groups.length === 0) return
-    const sig = `${filter}-${desc}`
+    const sig = `${filter}-${desc}-${kindFilter}`
     if (anchoredFor.current === sig) return
     anchoredFor.current = sig
+    if (at) setParam('at', null)   // 한 번 쓰고 주소에서 뺌
+    if (at && groups.some((x) => x.items.some((r) => r.id === at))) {
+      setHitLog(at)
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => scrollToEl(document.getElementById(`log-${at}`), true)),
+      )
+      return
+    }
     const g = startGroup(groups)
     if (!g) return
     // 그림이 다 그려진 뒤에 이동 (Layout의 맨 위로 올리기보다 나중)
     requestAnimationFrame(() =>
       requestAnimationFrame(() => scrollToEl(document.getElementById(`day-${g.key}`), true)),
     )
-  }, [rows, groups, filter, desc])
+  }, [rows, groups, filter, desc, kindFilter]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!hitLog) return
+    const t = setTimeout(() => setHitLog(null), 2400)
+    return () => clearTimeout(t)
+  }, [hitLog])
 
   /* 강조는 잠깐만 */
   useEffect(() => {
@@ -423,6 +647,21 @@ export default function Logs() {
           ))}
         </div>
 
+        <div className="rf-logs__filter rf-logs__filter--kind" role="group" aria-label="Filter by attachment">
+          {KIND_FILTERS.map((f) => (
+            <button
+              key={f.label}
+              type="button"
+              className={`rf-logs__opt${kindFilter === f.id ? ' is-on' : ''}`}
+              aria-pressed={kindFilter === f.id}
+              onClick={() => setParam('k', f.id)}
+            >
+              <span>{f.label}</span>
+              {f.id && <small>{rows ? `(${pad2(kindCount[f.id])})` : '(··)'}</small>}
+            </button>
+          ))}
+        </div>
+
         <button
           type="button"
           className="rf-label rf-logs__order"
@@ -443,12 +682,14 @@ export default function Logs() {
         <p className={`rf-label rf-logs__state${failed ? ' is-alert' : ''}`}>
           {failed
             ? 'Retrieval failed — reload to retry.'
-            : filter === 'all'
+            : kindFilter
+              ? `No entries with ${kindFilter === 'note' ? 'logs' : 'memos'} attached.`
+              : filter === 'all'
               ? 'No observations recorded.'
               : 'No observations for this subject.'}
         </p>
       ) : (
-        <div className="rf-logs__list" key={`${filter}-${desc}`}>
+        <div className="rf-logs__list" key={`${filter}-${desc}-${kindFilter}`}>
           {groups.map((g, gi) => {
             const prev = groups[gi - 1]
             const gap = prev ? Math.abs(utcDay(g.date) - utcDay(prev.date)) - 1 : 0
@@ -482,7 +723,13 @@ export default function Logs() {
                       r.locked ? (
                         <LockedEntry key={`c-${r.id}`} r={r} onUnlock={unlock} />
                       ) : (
-                        <Entry key={r.id} r={r} owner={owner} />
+                        <Entry
+                          key={r.id}
+                          r={r}
+                          owner={owner}
+                          attachments={attach.get(r.id)}
+                          hit={hitLog === r.id}
+                        />
                       ),
                     )}
                   </div>

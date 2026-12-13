@@ -9,6 +9,7 @@ import AdminEditor from './pages/AdminEditor.jsx'
 import Visual from './pages/Visual.jsx'
 import VisualDetail from './pages/VisualDetail.jsx'
 import Logs from './pages/Logs.jsx'
+import LogNote from './pages/LogNote.jsx'      // 글 로그 읽기 (STEP 7-C)
 import Chronicles from './pages/Chronicles.jsx'         // 목록
 import ChronicleRead from './pages/ChronicleRead.jsx'   // 읽기 화면
 import SubjectProfile from './pages/SubjectProfile.jsx'
@@ -64,6 +65,7 @@ export default function AppRoutes() {
         {/* 상세 화면 */}
         <Route path="/visual/:id" element={<VisualDetail />} />
         <Route path="/chronicles/:id" element={<ChronicleRead />} />
+        <Route path="/logs/note/:id" element={<LogNote />} />
 
         {/* 관리 */}
         <Route path="/admin" element={<Admin />} />

@@ -13,6 +13,7 @@ import {
   pad4,
 } from '../data/api.js'
 import { useAuth } from '../data/auth.js'
+import { sanitizeHtml, htmlText } from '../data/html.js'
 import {
   narrativeCode,
   loadSerif,
@@ -75,21 +76,35 @@ function scrollToRatio(el, p, behavior = 'auto') {
   window.scrollTo({ top: Math.max(0, top), behavior })
 }
 
-/* ── 읽기 화면 ── */
-function Reader({ post, owner, unlocked }) {
+/* ── 읽기 화면 ──
+   Research logs의 글 로그도 같이 씀 (7-C): html=true면 본문을 안전하게 거른 HTML로 보여줌
+   progressKey: 읽은 위치 저장 이름 (글 로그는 'n12'처럼 따로) */
+export function Reader({
+  post,
+  owner,
+  unlocked,
+  code: codeProp,
+  html = false,
+  progressKey,
+  editTo,
+  spec = [],
+  access,
+}) {
+  const pkey = progressKey ?? post.id
   const [prefs, setPrefs] = useState(loadPrefs)
   const [pct, setPct] = useState(0)
   const [resume, setResume] = useState(() => {
-    const p = getProgress(post.id)
+    const p = getProgress(pkey)
     return p != null && p > 0.03 && p < 0.97 ? p : null
   })
 
   const textRef = useRef(null)
   const barRef = useRef(null)
 
-  const blocks = useMemo(() => toBlocks(post.body), [post.body])
-  const stats = textStats(post.body)
-  const code = codeOf(post)
+  const blocks = useMemo(() => (html ? [] : toBlocks(post.body)), [post.body, html])
+  const safe = useMemo(() => (html ? sanitizeHtml(post.body) : ''), [post.body, html])
+  const stats = textStats(html ? htmlText(safe) : post.body)
+  const code = codeProp ?? codeOf(post)
   const classified = post.access === 'classified'
   const subjects = (post.subjects ?? []).map((s) => SUBJECT_LABEL[s] ?? s)
 
@@ -115,7 +130,7 @@ function Reader({ post, owner, unlocked }) {
       // 맨 위(0%)는 저장 안 함: 페이지를 열자마자 이전 기록이 지워지지 않게
       if (save && p >= 0.02) {
         clearTimeout(saveTimer)
-        saveTimer = setTimeout(() => setProgress(post.id, p >= 0.98 ? 1 : p), 400)
+        saveTimer = setTimeout(() => setProgress(pkey, p >= 0.98 ? 1 : p), 400)
       }
     }
 
@@ -135,7 +150,7 @@ function Reader({ post, owner, unlocked }) {
       window.removeEventListener('scroll', onScroll)
       window.removeEventListener('resize', onResize)
     }
-  }, [post.id, prefs.face, prefs.size])
+  }, [pkey, prefs.face, prefs.size])
 
   /* 글꼴·크기를 바꿔도 읽던 문장을 화면 가운데에 유지 */
   const adjust = (next) => {
@@ -231,6 +246,12 @@ function Reader({ post, owner, unlocked }) {
           )}
 
           <ul className="rf-spec rf-read__spec">
+            {spec.map(([k, v]) => (
+              <li key={k}>
+                <span className="rf-label">{k}</span>
+                <span className="rf-spec__value rf-mono">{v}</span>
+              </li>
+            ))}
             <li>
               <span className="rf-label">Code</span>
               <span className="rf-spec__value rf-mono">{code}</span>
@@ -257,13 +278,16 @@ function Reader({ post, owner, unlocked }) {
             </li>
             <li>
               <span className="rf-label">Access</span>
-              <span className="rf-spec__value rf-mono">{post.access}</span>
+              <span className="rf-spec__value rf-mono">{access ?? post.access}</span>
             </li>
           </ul>
 
           {owner === true && (
             <TLink
-              to={`/admin/chronicles/${post.id}?from=${encodeURIComponent(`/chronicles/${post.id}`)}`}
+              to={
+                editTo ??
+                `/admin/chronicles/${post.id}?from=${encodeURIComponent(`/chronicles/${post.id}`)}`
+              }
               className="rf-label rf-read__edit"
             >
               Edit record →
@@ -288,7 +312,13 @@ function Reader({ post, owner, unlocked }) {
             className={`rf-read__text is-${prefs.face}`}
             style={{ '--rf-size': `${SIZES[prefs.size]}px` }}
           >
-            {blocks.length ? (
+            {html ? (
+              safe ? (
+                <div className="rf-html rf-read__html" dangerouslySetInnerHTML={{ __html: safe }} />
+              ) : (
+                <p className="rf-read__empty">—</p>
+              )
+            ) : blocks.length ? (
               blocks.map((b, k) =>
                 b.type === 'break' ? (
                   <hr key={k} className="rf-read__break" />

@@ -5,12 +5,17 @@
    - 잠긴 첨부는 그 첨부의 비밀번호만 통함 (사이트 공통 열람 코드로는 안 열림)
    - 한 번 연 비밀번호는 이 탭을 닫기 전까지 기억 (sessionStorage)
    ========================================================== */
-import { supabase, savedCode, uploadImage, removeImages } from './api.js'
+import { supabase, savedCode, uploadImage, removeImages, pad2, pad4 } from './api.js'
 
 export const KINDS = {
   note: { label: 'Log', name: '글 로그' },
   memo: { label: 'Memo', name: '메모' },
 }
+
+/* RF-01-L/0012 (글 로그) · RF-01-M/0013 (메모) */
+export const attachCode = (a) => `RF-01-${a.kind === 'note' ? 'L' : 'M'}/${pad4(a.id)}`
+/* 같은 기록 안에서의 번호: Log 01 · Memo 02 */
+export const attachLabel = (a, n) => `${KINDS[a.kind].label} ${pad2(n)}`
 
 const PASS_KEY = 'rf-attach-pass'   // { [첨부 id]: 비밀번호 }
 
@@ -31,6 +36,15 @@ function rememberPass(id, pass) {
   }
 }
 export const savedPass = (id) => readPasses()[id] ?? null
+export function forgetPass(id) {
+  try {
+    const all = readPasses()
+    delete all[id]
+    sessionStorage.setItem(PASS_KEY, JSON.stringify(all))
+  } catch {
+    /* 무시 */
+  }
+}
 
 /* 첨부 목록 (본문 없음). 기록 id별로 묶어서 돌려줌: Map<log_id, stub[]>
    classified 기록의 첨부는 공통 열람 코드를 연 탭에서만 보임 */
