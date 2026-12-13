@@ -91,7 +91,7 @@ function Text({ value }) {
 }
 
 /* ── 여백 메모: 한 글자씩 ── */
-function Margin({ notes, armed, extra }) {
+function Margin({ notes, armed, extra, extraOn }) {
   const [ref, hit] = useReached(armed)
   let at = 0
   return (
@@ -101,7 +101,14 @@ function Margin({ notes, armed, extra }) {
         at += [...n.t].length * CH_MS + NOTE_GAP_MS
         return <Note key={i} note={n} on={hit} start={start} />
       })}
-      {extra && <Note note={extra} on start={120} />}
+      {/* 우산 이스터에그: 칸이 쓱 늘어나고 문장이 위에서 내려온 뒤 한 글자씩 */}
+      {extra && (
+        <div className={`rf-ix__more${extraOn ? ' is-on' : ''}`} aria-hidden={!extraOn}>
+          <div className="rf-ix__more-in">
+            <Note note={extra} on={extraOn} start={520} />
+          </div>
+        </div>
+      )}
     </aside>
   )
 }
@@ -244,7 +251,7 @@ function Line({ line }) {
 
 /* ── 항목 하나 ── */
 function Entry({ entry, armed }) {
-  const [extra, setExtra] = useState(null)
+  const [extraOn, setExtraOn] = useState(false)
   const { kind } = entry
 
   const body =
@@ -258,7 +265,7 @@ function Entry({ entry, armed }) {
         <header className="rf-ix__inc-head">
           <span className="rf-ix__inc-no rf-mono">사건 {entry.no}</span>
           <h2 className="rf-ix__inc-title">{entry.title}</h2>
-          {entry.egg === 'umbrella' && <Umbrella onOpen={() => setExtra(entry.eggMargin)} />}
+          {entry.egg === 'umbrella' && <Umbrella onOpen={() => setExtraOn(true)} />}
         </header>
         <dl className="rf-ix__rows">
           {entry.rows.map(([k, v]) => (
@@ -289,7 +296,7 @@ function Entry({ entry, armed }) {
         {entry.egg === 'frog' && <Frog />}
       </div>
       <div className="rf-ix__body">{body}</div>
-      {entry.margin && <Margin notes={entry.margin} armed={armed} extra={extra} />}
+      {entry.margin && <Margin notes={entry.margin} armed={armed} extra={entry.eggMargin} extraOn={extraOn} />}
     </article>
   )
 }

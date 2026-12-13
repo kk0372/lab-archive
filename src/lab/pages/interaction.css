@@ -218,6 +218,36 @@
 .rf-ix__note.is-thought {
   color: var(--ink-80);
 }
+/* 우산 이스터에그 메모: 칸 높이가 0에서 쓱 늘어나고(폰은 초록 세로줄도 같이),
+   문장은 위에서 내려옴 → 그다음 한 글자씩 */
+.rf-ix__more {
+  display: grid;
+  grid-template-rows: 0fr;
+  margin-top: 0;
+  transition:
+    grid-template-rows 800ms var(--ease-out),
+    margin-top 800ms var(--ease-out);
+}
+.rf-ix__more.is-on {
+  grid-template-rows: 1fr;
+  margin-top: var(--sp-3);
+}
+.rf-ix__more-in {
+  min-height: 0;
+  overflow: hidden;
+}
+.rf-ix__more .rf-ix__note {
+  transform: translateY(-1.1em);
+  opacity: 0;
+  transition:
+    transform 900ms var(--ease-out) 150ms,
+    opacity 600ms ease 150ms;
+}
+.rf-ix__more.is-on .rf-ix__note {
+  transform: none;
+  opacity: 1;
+}
+
 .rf-ix__ch {
   opacity: 0;
   transition: opacity 260ms ease;

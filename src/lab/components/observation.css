@@ -21,8 +21,31 @@
 
 /* 다른 페이지: 접시는 흐리게 뒤에 깔림 */
 .rf-view.is-behind .rf-dish {
-  opacity: 0.14;
+  opacity: var(--behind-dish-alpha);
   transition: opacity 600ms var(--ease-out);
+}
+
+/* 다른 페이지: 관찰 화면 위에 유리판 한 장 (2026-12-14)
+   접시가 또렷해서 글에 집중이 안 됨 → 뒤를 흐리게 + 아주 옅은 종이색.
+   접시의 초점 전환 애니메이션(filter)과 부딪히지 않게 따로 얹은 층 */
+.rf-view {
+  --behind-dish-alpha: 0.32;   /* 유리 뒤 접시 진하기 */
+  --glass-plate-blur: 7px;     /* 유리판 흐림 */
+  --glass-plate-tint: 0.16;    /* 유리판 종이색 */
+}
+.rf-view::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: rgba(238, 241, 238, var(--glass-plate-tint));
+  -webkit-backdrop-filter: blur(var(--glass-plate-blur));
+  backdrop-filter: blur(var(--glass-plate-blur));
+  opacity: 0;
+  transition: opacity 600ms var(--ease-out);
+}
+.rf-view.is-behind::after {
+  opacity: 1;
 }
 
 /* ── 페이지 내용: 관찰 화면 위, 패널 왼쪽 ── */
