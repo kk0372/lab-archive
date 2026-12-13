@@ -28,8 +28,9 @@ function obsNo() {
 
 const SUBJECT_IDS = ['yeon', 'evie']
 
-/* hover: 접시에서 커서가 올라간 액체의 상태 (readStatus 결과) 또는 null */
-export default function ObsPanel({ selected = null, hover = null }) {
+/* hover: 접시에서 커서가 올라간 액체의 상태 (readStatus 결과) 또는 null
+   alert: 커서와 상관없이 잠깐 바뀐 상태 (이스터에그 DEVIATION) 또는 null */
+export default function ObsPanel({ selected = null, hover = null, alert = null }) {
   const counts = useCounts()
 
   /* 폰: 아래에서 올라오는 시트. 접힘(이름 줄만) ↔ 펼침 (PC에서는 안 씀) */
@@ -281,14 +282,15 @@ export default function ObsPanel({ selected = null, hover = null }) {
         <ul className="rf-subjects">
           {SUBJECT_IDS.map((id) => {
             const t = STATUS[id]
-            const on = hover?.id === id
+            const st = alert?.id === id ? alert : hover?.id === id ? hover : null
+            const on = !!st
             return (
               <li key={id} className={`rf-subject${on ? ' is-on' : ''}`} data-subject={id}>
                 <i className={`rf-subject__swatch rf-subject__swatch--${id}`} aria-hidden="true" />
                 <span className="rf-subject__code rf-mono">({t.code})</span>
                 <span className="rf-subject__state">
                   {on ? (
-                    <span className="rf-mono">: {hover.label}</span>
+                    <span className="rf-mono">: {st.short || st.label}</span>
                   ) : (
                     t.name
                   )}

@@ -54,6 +54,13 @@ const CONFIG = {
   mouseHeal: 1.1,         // 지나간 자리가 다시 메워지는 빠르기 (작을수록 길게 끌림)
   mouseIn: 2.2,           // 커서가 들어왔을 때 구멍이 생기는 빠르기
 
+  // 이스터에그 (STEP 7-③)
+  nearGap: 3,             // 이비 방울 가장자리 ~ 예온 액체 거리가 이보다 가까우면 "닿음" (px)
+  flashCooldown: 20000,   // DEVIATION 깜빡임 뒤 쉬는 시간 (ms)
+  flashChance: 0.5,       // 닿을 때마다 깜빡일 확률 (자주 보이면 들킴)
+  idleAfter: 60000,       // 이만큼 아무것도 안 건드리면 이비가 예온에게 다가감 (ms)
+  idleFollow: 0.6,        // 다가가는 빠르기 (작을수록 천천히)
+
   // 다른 페이지 뒤에 깔렸을 때
   behindFps: 24,          // 초당 그리는 횟수 (메인은 화면 주사율 그대로)
 }
@@ -110,6 +117,7 @@ uniform float uMousePush;
 uniform float uMouseAmt;
 uniform float uMouseR;
 uniform vec3 uDrop;       // x, y, radius
+uniform float uDropGap;   // 예온 액체가 이비 방울을 비켜 가는 틈 (px). 방치 중 닿을 때는 0에 가까워짐
 uniform float uDropMag;
 
 float smin(float a, float b, float k) {
@@ -164,7 +172,7 @@ float liquid(vec2 p) {
   }
 
   // 이비 방울을 비켜서 흐름
-  float dd = length(p - uDrop.xy) - uDrop.z - 6.0 * uDpr;
+  float dd = length(p - uDrop.xy) - uDrop.z - uDropGap * uDpr;
   d = smax(d, -dd, s * 0.10);
 
   // 둥근 접시 벽에 갇힘
@@ -254,10 +262,14 @@ void main() {
 
 /* onHover(id | null): 커서가 올라간 액체가 바뀔 때만 불림 ('yeon' | 'evie' | null) */
 /* active: 메인에서 직접 관찰 중일 때만 true. false면 커서를 무시하고 혼자 떠다니며 프레임도 낮춤 */
-export default function DishLiquid({ onHover, active = true }) {
+/* onDeviation('flash' | 'hold' | null): 이비 방울이 예온 액체에 닿을 때 (이스터에그)
+   'flash' = 잠깐 닿음 (한 번만 불림) / 'hold' = 방치 중 닿아 있음 → 떨어지면 null */
+export default function DishLiquid({ onHover, onDeviation, active = true }) {
   const canvasRef = useRef(null)
   const hoverRef = useRef(onHover)
   hoverRef.current = onHover
+  const devRef = useRef(onDeviation)
+  devRef.current = onDeviation
   const activeRef = useRef(active)
   activeRef.current = active
 
@@ -266,6 +278,8 @@ export default function DishLiquid({ onHover, active = true }) {
     const box = canvas.parentElement          // .rf-dish (정사각형)
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const coarse = window.matchMedia('(pointer: coarse)').matches
+    // ?lab&egg=idle → 방치 판정을 5초로 (테스트용)
+    const idleAfter = /[?&]egg=idle\b/.test(window.location.search) ? 5000 : CONFIG.idleAfter
     let disposed = false   // 지워진 뒤에는 아무것도 그리지 않도록
 
     /* ── WebGL 준비 (실패하면 빈 접시만) ── */
@@ -326,6 +340,7 @@ export default function DishLiquid({ onHover, active = true }) {
       uMouseTail: { value: new THREE.Vector2(-1e4, -1e4) },
       uMousePush: { value: CONFIG.mousePush },
       uDrop: { value: new THREE.Vector3(-1e4, -1e4, 0) },
+      uDropGap: { value: 6 },
       uDropMag: { value: CONFIG.dropMagnify },
     }
 
@@ -435,8 +450,9 @@ export default function DishLiquid({ onHover, active = true }) {
     }
 
     /* 폰: 액체는 손가락에 밀리지 않고, 누른 곳이 어느 액체인지만 봄 → 상태 칩.
-       손을 떼면 판정은 바로 끝나고, 이미 뜬 칩만 1.8초 남았다가 닫힘
-       (그 사이 액체가 옛 자리로 흘러와도 새 칩이 뜨지 않음) */
+       손을 떼면 판정은 바로 끝나고, 뜬 칩은 다른 곳을 누를 때까지 남음
+       (폰에선 접시와 패널을 같이 보기 어려워서 칩이 패널 노릇을 함.
+        그 사이 액체가 옛 자리로 흘러와도 새 칩이 뜨지 않음) */
     const touch = { on: false, x: 0, y: 0 }
     let holdUntil = 0
     const touchAt = (e) => {
@@ -448,9 +464,12 @@ export default function DishLiquid({ onHover, active = true }) {
     const onTouch = (e) => {
       if (e.pointerType !== 'touch') return
       if (e.type === 'pointerdown') {
+        holdUntil = 0   // 어디든 다시 누르면 남아 있던 칩은 닫힘
         // 시트·링크·버튼을 누른 건 액체 터치가 아님
-        if (e.target.closest?.('.rf-panel, a, button, input, textarea')) return
-        holdUntil = 0
+        if (e.target.closest?.('.rf-panel, a, button, input, textarea')) {
+          touch.on = false
+          return
+        }
         touchAt(e)
         return
       }
@@ -461,7 +480,23 @@ export default function DishLiquid({ onHover, active = true }) {
       // pointerup / pointercancel: 판정은 지금 끝, 떠 있는 칩만 잠깐 유지
       if (!touch.on) return
       touch.on = false
-      holdUntil = performance.now() + 1800
+      holdUntil = Infinity
+    }
+
+    /* ── 방치 판정: 마지막으로 뭔가 건드린 때 ── */
+    let lastInput = performance.now()
+    const poke = () => {
+      lastInput = performance.now()
+    }
+
+    /* ── DEVIATION: 이비 방울이 예온 액체에 닿을 때 ── */
+    let touching = false
+    let nextFlash = performance.now() + 8000   // 들어오자마자 깜빡이지 않게
+    let dev = null
+    const setDev = (k) => {
+      if (k === dev) return
+      dev = k
+      devRef.current?.(k)
     }
 
     /* ── 커서가 어느 액체 위에 있는지 (이비 방울이 먼저) ── */
@@ -473,9 +508,13 @@ export default function DishLiquid({ onHover, active = true }) {
     }
     const checkHover = () => {
       // 인트로 중에는 판정 안 함 (칩·패널 상태가 인트로 위로 튀어나오지 않게)
+      if (!activeRef.current || introOn()) {
+        holdUntil = 0
+        return setHovered(null)
+      }
       if (!touch.on && performance.now() < holdUntil) return   // 뗀 뒤 칩 유지 중
       const p = touch.on ? touch : mouse.target >= 1 ? mouse : null
-      if (!p || !activeRef.current || introOn()) return setHovered(null)
+      if (!p) return setHovered(null)
       const W = box.clientWidth
       const H = box.clientHeight
       const dpr = uniforms.uDpr.value
@@ -488,7 +527,7 @@ export default function DishLiquid({ onHover, active = true }) {
     }
 
     /* ── 이비 방울 (예측할 수 없게 + 커서 쪽으로 다가옴) ── */
-    const drop = { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, k: 4, next: 0, ready: false }
+    const drop = { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, k: 4, next: 0, ready: false, idle: false }
 
     // 접시 안 아무 곳 (가운데 기준 반지름 max 안)
     const randomInDish = (cx, cy, max) => {
@@ -508,6 +547,11 @@ export default function DishLiquid({ onHover, active = true }) {
       const r = wallR * CONFIG.dropSize * (1 + 0.05 * Math.sin(now * 0.0023))
       const max = wallR - r - 4   // 방울 중심이 갈 수 있는 거리
 
+      // 방치: 메인에서 오래 아무것도 안 건드리면 (관찰자가 없을 때만)
+      const watching = activeRef.current && !introOn()
+      if (!watching) lastInput = now
+      const idle = watching && now - lastInput > idleAfter
+
       if (!drop.ready) {
         ;[drop.x, drop.y] = randomInDish(cx, cy, max)
         drop.tx = drop.x
@@ -515,8 +559,32 @@ export default function DishLiquid({ onHover, active = true }) {
         drop.ready = true
       }
 
+      // 예온 액체까지 거리 (+ 액체 쪽 방향) — 접시 가운데 기준, y는 위가 +
+      const t = uniforms.uTime.value
+      const lx = drop.x - cx
+      const ly = cy - drop.y
+      const dl = liquidAt(lx, ly, t, wallR)
+      const near = dl - r < CONFIG.nearGap
+
+      // 방치가 끝나면 바로 원래대로 돌아다님
+      if (drop.idle && !idle) drop.next = 0
+      drop.idle = idle
+
       // 새 목적지: 언제, 어디로, 얼마나 빨리 갈지 매번 무작위
-      if (now > drop.next) {
+      if (idle) {
+        // 예온 액체 표면 쪽으로 (액체가 흘러도 계속 따라감)
+        const e = 2
+        let gx = liquidAt(lx + e, ly, t, wallR) - liquidAt(lx - e, ly, t, wallR)
+        let gy = liquidAt(lx, ly + e, t, wallR) - liquidAt(lx, ly - e, t, wallR)
+        const gl = Math.hypot(gx, gy) || 1
+        gx /= gl
+        gy /= gl
+        const go = dl - (r - 2)   // 방울 가장자리가 표면에 살짝 눌리는 자리까지
+        drop.tx = cx + lx - gx * go
+        drop.ty = cy - (ly - gy * go)
+        drop.k = CONFIG.idleFollow
+        drop.next = now + rand(...CONFIG.dropPace)
+      } else if (now > drop.next) {
         ;[drop.tx, drop.ty] = randomInDish(cx, cy, max)
         drop.k = Math.random() < 0.15 ? rand(7, 11) : rand(1.2, 3)
         drop.next = now + rand(...CONFIG.dropPace)
@@ -557,6 +625,21 @@ export default function DishLiquid({ onHover, active = true }) {
       }
 
       uniforms.uDrop.value.set(drop.x * dpr, (H - drop.y) * dpr, r * dpr)
+
+      // 방치 중 닿으면 예온 액체가 덜 비켜 감 (맞닿음)
+      const gap = idle && near ? 0.5 : 6
+      uniforms.uDropGap.value += (gap - uniforms.uDropGap.value) * Math.min(1, dt * 1.2)
+
+      // DEVIATION: 방치 중 닿아 있으면 유지, 평소엔 닿는 순간 가끔 잠깐
+      if (idle && near) setDev('hold')
+      else {
+        if (dev === 'hold') setDev(null)
+        if (watching && near && !touching && now > nextFlash) {
+          nextFlash = now + CONFIG.flashCooldown
+          if (Math.random() < CONFIG.flashChance) devRef.current?.('flash')
+        }
+      }
+      touching = near
     }
 
     const stepMouse = (dt) => {
@@ -619,6 +702,8 @@ export default function DishLiquid({ onHover, active = true }) {
       document.addEventListener('mouseout', onOut)
       for (const t of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'])
         window.addEventListener(t, onTouch, { passive: true })
+      for (const t of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'scroll'])
+        window.addEventListener(t, poke, { passive: true })
       raf = requestAnimationFrame(loop)
     }
 
@@ -631,7 +716,10 @@ export default function DishLiquid({ onHover, active = true }) {
       document.removeEventListener('mouseout', onOut)
       for (const t of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'])
         window.removeEventListener(t, onTouch)
+      for (const t of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'scroll'])
+        window.removeEventListener(t, poke)
       if (hovered) hoverRef.current?.(null)
+      if (dev) devRef.current?.(null)
       texture.dispose()
       geometry.dispose()
       material.dispose()
