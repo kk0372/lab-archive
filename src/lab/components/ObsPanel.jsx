@@ -35,6 +35,21 @@ export default function ObsPanel({ selected = null, hover = null }) {
   /* 폰: 아래에서 올라오는 시트. 접힘(이름 줄만) ↔ 펼침 (PC에서는 안 씀) */
   const [open, setOpen] = useState(false)
   useEffect(() => setOpen(false), [selected])   // 페이지가 바뀌면 접음
+
+  /* 뒤 어둠막: 메뉴를 누르면 시트는 바로 내려가고, 어둠막은 새 페이지가 올 때까지 남았다가 천천히 걷힘 */
+  const [leaving, setLeaving] = useState(false)  // 다른 페이지로 가는 중
+  useEffect(() => setLeaving(false), [selected])
+  const [veil, setVeil] = useState('off')        // off | on | out
+  const dim = open || leaving
+  useEffect(() => {
+    if (dim) {
+      setVeil('on')
+      return
+    }
+    setVeil((v) => (v === 'on' ? 'out' : v))
+    const t = setTimeout(() => setVeil((v) => (v === 'out' ? 'off' : v)), 620)
+    return () => clearTimeout(t)
+  }, [dim])
   useEffect(() => {
     if (!open) return
     const onKey = (e) => e.key === 'Escape' && setOpen(false)
@@ -81,13 +96,39 @@ export default function ObsPanel({ selected = null, hover = null }) {
           {PAGES.map((p) => {
             const { name, meta } = itemOf(p, counts)
             const on = selected === p.path
+            if (p.soon || p.href) {
+              // 바깥 링크 칸 (학회 홈페이지). 준비 중이면 흐리게, 눌리지 않음
+              const inner = (
+                <>
+                  <span className="rf-sample__no rf-mono">{p.no}</span>
+                  <span className="rf-sample__name">{name}</span>
+                  <span className="rf-sample__meta rf-mono">{p.href ? '↗' : p.note}</span>
+                </>
+              )
+              return (
+                <li key={p.path}>
+                  {p.href ? (
+                    <a href={p.href} target="_blank" rel="noopener noreferrer" className="rf-sample rf-sample--out">
+                      {inner}
+                    </a>
+                  ) : (
+                    <span className="rf-sample is-soon" aria-disabled="true" title="In preparation">
+                      {inner}
+                    </span>
+                  )}
+                </li>
+              )
+            }
             return (
               <li key={p.path}>
                 <TLink
                   to={p.path}
                   className={`rf-sample${on ? ' is-selected' : ''}`}
                   aria-current={on ? 'page' : undefined}
-                  onClick={() => setOpen(false)}
+                  onClick={() => {
+                    if (!on) setLeaving(true)   // 어둠막은 새 페이지가 올 때까지
+                    setOpen(false)
+                  }}
                 >
                   <span className="rf-sample__no rf-mono">{p.no}</span>
                   <span className="rf-sample__name">{name}</span>
@@ -130,7 +171,13 @@ export default function ObsPanel({ selected = null, hover = null }) {
     </aside>
 
     {/* 폰: 펼쳤을 때 뒤를 살짝 덮고, 누르면 접힘 */}
-    {open && <div className="rf-sheet-veil" onClick={() => setOpen(false)} aria-hidden="true" />}
+    {veil !== 'off' && (
+      <div
+        className={`rf-sheet-veil${veil === 'out' ? ' is-out' : ''}`}
+        onClick={() => setOpen(false)}
+        aria-hidden="true"
+      />
+    )}
     </>
   )
 }

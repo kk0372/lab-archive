@@ -362,6 +362,14 @@
     background: rgba(var(--ink-rgb), 0.18);
     animation: rf-veil-in 300ms var(--ease-out) both;
   }
+  /* 닫힐 때: 새 페이지가 초점을 찾는 동안 천천히 걷힘 */
+  .rf-sheet-veil.is-out {
+    pointer-events: none;
+    animation: rf-veil-out 600ms var(--ease-out) both;
+  }
+  @keyframes rf-veil-out {
+    to { opacity: 0; }
+  }
   @keyframes rf-veil-in {
     from { opacity: 0; }
   }
@@ -442,4 +450,13 @@
   .rf-statuschip {
     display: none;
   }
+}
+
+/* 준비 중인 바깥 링크 칸 (04 학회 홈페이지, STEP 7-E) */
+.rf-sample.is-soon {
+  opacity: 0.4;
+  cursor: default;
+}
+.rf-sample.is-soon:hover {
+  background: none;
 }

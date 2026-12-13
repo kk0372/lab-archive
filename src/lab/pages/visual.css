@@ -386,11 +386,20 @@
   .rf-vis__top > :last-child {
     display: none;
   }
+  /* 위 ALL 한 칸, 아래 S-01 · S-02 반반 (글자는 한 줄) */
   .rf-filter {
     width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rf-filter > :first-child {
+    grid-column: 1 / -1;
+    border-bottom: 1px solid var(--ink-20);
+  }
+  .rf-filter > :nth-child(2) {
+    border-left: 0;
   }
   .rf-filter__opt {
-    flex: 1;
     justify-content: center;
     padding: 9px 6px;
     letter-spacing: 0.08em;

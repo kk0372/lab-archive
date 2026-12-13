@@ -14,7 +14,8 @@ export const PAGES = [
   { no: '01', path: '/subject/01', title: 'Subject — 서예온', note: 'Profile' },
   { no: '02', path: '/subject/02', title: 'Subject — 이비', note: 'Observation' },
   { no: '03', path: '/interaction', title: 'Interaction', note: 'Timeline' },
-  { no: '04', path: '/chronicles', title: 'Chronicles', note: 'Stories', section: 'chronicles' },
+  // 04: 학회 홈페이지 자리 (STEP 7-E). 생기기 전까지 눌리지 않음 → soon, 생기면 href(바깥 주소)
+  { no: '04', path: '/chronicles', title: 'Chronicles', note: '↗ 준비 중', soon: true },
   { no: '05', path: '/visual', title: 'Visual data', note: 'Commissions', section: 'visual' },
   { no: '06', path: '/logs', title: 'Research logs', note: 'Notes', section: 'logs' },
 ]

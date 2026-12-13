@@ -299,3 +299,9 @@ html.rf-menu-open .rf-menubar::before {
     display: none;
   }
 }
+/* 준비 중인 칸 (STEP 7-E) */
+.rf-menu__item.is-soon {
+  opacity: 0.35;
+  cursor: default;
+  pointer-events: none;
+}

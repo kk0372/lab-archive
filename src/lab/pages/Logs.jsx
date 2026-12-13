@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useSearchParams } from 'react-router-dom'
 import { getLenis } from '../smooth.js'
@@ -455,6 +455,8 @@ export default function Logs() {
   const railRef = useRef(null)
   const findRef = useRef(null)
   const anchoredFor = useRef(null)
+  /* 처음 들어올 때: 시작 위치(DAY 001)로 옮길 때까지 화면을 숨겨 둠 → 맨 위가 잠깐 보였다 튀지 않게 */
+  const [settled, setSettled] = useState(false)
 
   const startGroup = (list) =>
     list.find((g) => g.n === 1) ??
@@ -518,25 +520,26 @@ export default function Logs() {
     return c
   }, [attach])
 
-  useEffect(() => {
-    if (!rows || groups.length === 0) return
+  useLayoutEffect(() => {
+    if (!rows) return
+    if (groups.length === 0) {
+      setSettled(true)
+      return
+    }
     const sig = `${filter}-${desc}-${kindFilter}`
     if (anchoredFor.current === sig) return
     anchoredFor.current = sig
     if (at) setParam('at', null)   // 한 번 쓰고 주소에서 뺌
     if (at && groups.some((x) => x.items.some((r) => r.id === at))) {
       setHitLog(at)
-      requestAnimationFrame(() =>
-        requestAnimationFrame(() => scrollToEl(document.getElementById(`log-${at}`), true)),
-      )
+      scrollToEl(document.getElementById(`log-${at}`), true)
+      setSettled(true)
       return
     }
+    // 화면에 그리기 전에 바로 이동 (useLayoutEffect)
     const g = startGroup(groups)
-    if (!g) return
-    // 그림이 다 그려진 뒤에 이동 (Layout의 맨 위로 올리기보다 나중)
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => scrollToEl(document.getElementById(`day-${g.key}`), true)),
-    )
+    if (g) scrollToEl(document.getElementById(`day-${g.key}`), true)
+    setSettled(true)
   }, [rows, groups, filter, desc, kindFilter]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -621,7 +624,7 @@ export default function Logs() {
       : '—'
 
   return (
-    <main className="rf-logs">
+    <main className={`rf-logs${settled ? '' : ' is-settling'}`}>
       <div className="rf-logs__top">
         <span className="rf-label">(06) Notes</span>
         <span className="rf-label">

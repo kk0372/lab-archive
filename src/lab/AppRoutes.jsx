@@ -1,4 +1,4 @@
-import { Routes, Route } from 'react-router-dom'
+import { Routes, Route, Navigate } from 'react-router-dom'
 import './styles/tokens.css'
 import './styles/global.css'
 import Layout, { PAGES, TLink } from './Layout.jsx'
@@ -11,8 +11,6 @@ import Visual from './pages/Visual.jsx'
 import VisualDetail from './pages/VisualDetail.jsx'
 import Logs from './pages/Logs.jsx'
 import LogNote from './pages/LogNote.jsx'      // 글 로그 읽기 (STEP 7-C)
-import Chronicles from './pages/Chronicles.jsx'         // 목록
-import ChronicleRead from './pages/ChronicleRead.jsx'   // 읽기 화면
 import SubjectProfile from './pages/SubjectProfile.jsx'
 
 const ph = {
@@ -48,7 +46,6 @@ function Placeholder({ no, title, note }) {
 const BUILT = {
   '/visual': <Visual />,
   '/logs': <Logs />,
-  '/chronicles': <Chronicles />,
   '/subject/01': <SubjectProfile key="yeon" id="yeon" />,
   '/subject/02': <SubjectProfile key="evie" id="evie" />,
 }
@@ -65,7 +62,8 @@ export default function AppRoutes() {
 
         {/* 상세 화면 */}
         <Route path="/visual/:id" element={<VisualDetail />} />
-        <Route path="/chronicles/:id" element={<ChronicleRead />} />
+        {/* 옛 Chronicles 글 주소 → Research logs (STEP 7-E) */}
+        <Route path="/chronicles/:id" element={<Navigate to="/logs" replace />} />
         <Route path="/logs/note/:id" element={<LogNote />} />
 
         {/* 관리 */}

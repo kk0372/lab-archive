@@ -1,22 +1,14 @@
+/* ==========================================================
+   RF-01 / 긴 글 읽기 화면 (Reader)
+   원래 Chronicles 읽기 화면 → STEP 7-E에서 Chronicles를 Research logs로 합치면서
+   글 로그(LogNote) 전용으로 떼어 냄. 글꼴·크기 · 진행선 · 읽은 위치 기억
+   ========================================================== */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useParams } from 'react-router-dom'
 import { createPortal } from 'react-dom'
-import { TLink, useGo } from '../Layout.jsx'
-import {
-  fetchPost,
-  fetchStubs,
-  unlockClassified,
-  savedCode,
-  classifiedCode,
-  fmtDateTime,
-  pad2,
-  pad4,
-} from '../data/api.js'
-import { useAuth } from '../data/auth.js'
+import { TLink } from '../Layout.jsx'
+import { fmtDateTime, pad2 } from '../data/api.js'
 import { sanitizeHtml, htmlText } from '../data/html.js'
 import {
-  narrativeCode,
-  loadSerif,
   toBlocks,
   textStats,
   SIZES,
@@ -25,43 +17,9 @@ import {
   getProgress,
   setProgress,
 } from '../data/reading.js'
-import './admin.css'          // 입력칸·버튼 스타일 재사용
 import './chronicles.css'
 
 const SUBJECT_LABEL = { yeon: 'S-01 서예온', evie: 'S-02 이비' }
-const codeOf = (s) => (s.access === 'classified' ? classifiedCode(s.id) : narrativeCode(s.id))
-
-function fmtDate(iso) {
-  if (!iso) return '—'
-  const d = new Date(iso)
-  return `${d.getFullYear()}.${pad2(d.getMonth() + 1)}.${pad2(d.getDate())}`
-}
-
-/* 입력 중이거나 메뉴가 열려 있으면 단축키 무시 */
-function ignoreKey(e) {
-  if (e.target?.closest?.('input, textarea, select')) return true
-  return document.documentElement.classList.contains('rf-menu-open')
-}
-
-async function loadEntry(id) {
-  const [post, stubs] = await Promise.all([fetchPost(id), fetchStubs()])
-  const list = stubs.filter((s) => s.section === 'chronicles') // 최신순
-
-  if (post) {
-    return post.section === 'chronicles' ? { kind: 'open', post, list } : { kind: 'missing', list }
-  }
-
-  const stub = list.find((s) => s.id === id)
-  if (!stub) return { kind: 'missing', list }
-
-  const code = savedCode()
-  if (code) {
-    const r = await unlockClassified(code)
-    const p = r.ok ? r.posts.find((x) => x.id === id) : null
-    if (p) return { kind: 'open', post: p, list, unlocked: true }
-  }
-  return { kind: 'locked', stub, list }
-}
 
 /* 화면 가운데 기준으로 본문을 얼마나 읽었는지 (0~1) */
 function readRatio(el) {
@@ -77,7 +35,7 @@ function scrollToRatio(el, p, behavior = 'auto') {
 }
 
 /* ── 읽기 화면 ──
-   Research logs의 글 로그도 같이 씀 (7-C): html=true면 본문을 안전하게 거른 HTML로 보여줌
+   html=true면 본문을 안전하게 거른 HTML로 보여줌
    progressKey: 읽은 위치 저장 이름 (글 로그는 'n12'처럼 따로) */
 export function Reader({
   post,
@@ -104,7 +62,7 @@ export function Reader({
   const blocks = useMemo(() => (html ? [] : toBlocks(post.body)), [post.body, html])
   const safe = useMemo(() => (html ? sanitizeHtml(post.body) : ''), [post.body, html])
   const stats = textStats(html ? htmlText(safe) : post.body)
-  const code = codeProp ?? codeOf(post)
+  const code = codeProp ?? '—'
   const classified = post.access === 'classified'
   const subjects = (post.subjects ?? []).map((s) => SUBJECT_LABEL[s] ?? s)
 
@@ -282,12 +240,9 @@ export function Reader({
             </li>
           </ul>
 
-          {owner === true && (
+          {owner === true && editTo && (
             <TLink
-              to={
-                editTo ??
-                `/admin/chronicles/${post.id}?from=${encodeURIComponent(`/chronicles/${post.id}`)}`
-              }
+              to={editTo}
               className="rf-label rf-read__edit"
             >
               Edit record →
@@ -338,215 +293,5 @@ export function Reader({
         </article>
       </div>
     </>
-  )
-}
-
-/* ── 잠긴 글: 열람 코드 입력 ── */
-function LockGate({ stub, onUnlocked }) {
-  const [code, setCode] = useState('')
-  const [status, setStatus] = useState('idle') // idle | busy | error
-  const [attempts, setAttempts] = useState(0)
-  const busy = status === 'busy'
-
-  const onSubmit = async (e) => {
-    e.preventDefault()
-    if (busy || !code.trim()) return
-    setStatus('busy')
-    const r = await unlockClassified(code.trim())
-    const p = r.ok ? r.posts.find((x) => x.id === stub.id) : null
-    if (!p) {
-      setAttempts((n) => n + 1)
-      setStatus('error')
-      setCode('')
-      return
-    }
-    onUnlocked(p)
-  }
-
-  return (
-    <div className="rf-read__grid">
-      <div className="rf-read__sealed">
-        <div className="rf-read__seal">
-          <span className="rf-read__sealtag">[Classified]</span>
-          <b>{classifiedCode(stub.id)}</b>
-          <span>Narrative sealed</span>
-        </div>
-      </div>
-
-      <form className="rf-read__gate" onSubmit={onSubmit} noValidate>
-        <p className="rf-label">(Access code required)</p>
-        <span className="rf-read__redact" aria-hidden="true" />
-        <p className="rf-read__lead">
-          This record is sealed. Enter the access code to read.
-        </p>
-
-        <label className="rf-field">
-          <span className="rf-label rf-field__label">(Access code)</span>
-          <input
-            className="rf-field__input"
-            type="password"
-            name="access-code"
-            autoComplete="off"
-            spellCheck="false"
-            value={code}
-            onChange={(e) => {
-              setCode(e.target.value)
-              if (status === 'error') setStatus('idle')
-            }}
-            placeholder="••••••••"
-          />
-        </label>
-
-        <button
-          type="submit"
-          className={`rf-btn${busy ? ' is-busy' : ''}`}
-          disabled={busy || !code.trim()}
-        >
-          <span>{busy ? 'Verifying…' : 'Request access'}</span>
-          <span aria-hidden="true">→</span>
-          <i className="rf-btn__progress" aria-hidden="true" />
-        </button>
-
-        <p
-          className={`rf-label rf-admin__msg${status === 'error' ? ' is-alert' : ''}`}
-          role="status"
-          aria-live="polite"
-        >
-          {status === 'error'
-            ? `Access denied — code rejected · attempt ${pad2(attempts)}`
-            : `Logged ${fmtDate(stub.created_at)} · all access attempts are logged.`}
-        </p>
-      </form>
-    </div>
-  )
-}
-
-/* ── 앞뒤 글 ── */
-function Pager({ list, id }) {
-  const k = list.findIndex((s) => s.id === id)
-  if (k < 0 || list.length < 2) return null
-  const newer = list[k - 1]
-  const older = list[k + 1]
-
-  return (
-    <nav className="rf-read__pager" aria-label="Adjacent records">
-      {newer ? (
-        <TLink to={`/chronicles/${newer.id}`} className="rf-read__pg">
-          <span className="rf-label">← Newer</span>
-          <b>{codeOf(newer)}</b>
-        </TLink>
-      ) : (
-        <span />
-      )}
-      <span className="rf-label rf-mono">
-        {pad2(k + 1)} / {pad2(list.length)}
-      </span>
-      {older ? (
-        <TLink to={`/chronicles/${older.id}`} className="rf-read__pg rf-read__pg--older">
-          <span className="rf-label">Older →</span>
-          <b>{codeOf(older)}</b>
-        </TLink>
-      ) : (
-        <span />
-      )}
-    </nav>
-  )
-}
-
-export default function ChronicleRead() {
-  const { id } = useParams()
-  const postId = Number(id)
-  const valid = Number.isInteger(postId) && postId > 0
-  const go = useGo()
-  const { loading, user, owner } = useAuth()
-  const userId = user?.id ?? null
-
-  const [state, setState] = useState({ kind: 'loading' })
-
-  useEffect(() => {
-    loadSerif()
-  }, [])
-
-  useEffect(() => {
-    if (!valid || loading) return
-    let alive = true
-    setState({ kind: 'loading' })
-    loadEntry(postId)
-      .then((r) => {
-        if (alive) setState(r)
-      })
-      .catch((err) => {
-        console.warn('[RF-01] chronicle unavailable:', err)
-        if (alive) setState({ kind: 'failed' })
-      })
-    return () => {
-      alive = false
-    }
-  }, [postId, valid, loading, userId])
-
-  /* Esc → 목록으로 */
-  useEffect(() => {
-    const onKey = (e) => {
-      if (e.key !== 'Escape' || ignoreKey(e)) return
-      go('/chronicles')
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [go])
-
-  const kind = valid ? state.kind : 'missing'
-  const code =
-    kind === 'open' ? codeOf(state.post) : kind === 'locked' ? classifiedCode(postId) : '—'
-
-  const statusText = {
-    loading: 'Retrieving…',
-    open: 'Record on file',
-    locked: 'Sealed',
-    missing: 'Not found',
-    failed: 'Retrieval failed',
-  }[kind]
-
-  return (
-    <main className="rf-read">
-      <div className="rf-read__top">
-        <span className="rf-label">(04) Reading</span>
-        <span className="rf-label rf-mono">{code}</span>
-      </div>
-
-      <div className="rf-read__bar">
-        <TLink to="/chronicles" className="rf-label rf-read__back">← Chronicles</TLink>
-        <span className={`rf-label rf-mono${kind === 'failed' ? ' rf-admin__alert' : ''}`}>
-          {statusText}
-        </span>
-      </div>
-
-      {kind === 'loading' && <p className="rf-label rf-admin__loading">Retrieving record…</p>}
-
-      {kind === 'failed' && (
-        <p className="rf-label rf-read__state rf-admin__alert">Retrieval failed — reload to retry.</p>
-      )}
-
-      {kind === 'missing' && (
-        <>
-          <h1 className="rf-display rf-read__missing">No record</h1>
-          <p className="rf-label rf-read__state">
-            {valid ? `Record #${pad4(postId)} not found in archive.` : 'Unknown address.'}
-          </p>
-        </>
-      )}
-
-      {kind === 'locked' && (
-        <LockGate
-          stub={state.stub}
-          onUnlocked={(p) => setState((s) => ({ kind: 'open', post: p, list: s.list, unlocked: true }))}
-        />
-      )}
-
-      {kind === 'open' && (
-        <Reader key={state.post.id} post={state.post} owner={owner} unlocked={state.unlocked} />
-      )}
-
-      {(kind === 'open' || kind === 'locked') && <Pager list={state.list} id={postId} />}
-    </main>
   )
 }

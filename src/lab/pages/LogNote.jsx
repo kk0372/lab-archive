@@ -1,6 +1,6 @@
 /* ==========================================================
    RF-01 / 글 로그 읽기 화면 (/logs/note/:id) — 리디자인 STEP 7-C
-   Research logs 기록에 붙은 긴 글. 읽기 화면은 Chronicles의 Reader를 그대로 씀
+   Research logs 기록에 붙은 긴 글. 읽기 화면은 Reader.jsx (옛 Chronicles 읽기 화면)
    잠긴 글은 그 글의 비밀번호로만 열림 (사이트 공통 열람 코드로는 안 열림)
    ========================================================== */
 import { useEffect, useState } from 'react'
@@ -24,7 +24,7 @@ import {
   attachCode,
   attachLabel,
 } from '../data/attachments.js'
-import { Reader } from './ChronicleRead.jsx'
+import { Reader } from './Reader.jsx'
 import './admin.css'
 import './chronicles.css'
 

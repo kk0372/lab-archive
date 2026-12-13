@@ -121,6 +121,19 @@ export default function Menu({ pages, go, current, label }) {
             <ol className="rf-menu__list">
               {pages.map((p, i) => {
                 const here = current === p.path || current.startsWith(p.path + '/')
+                if (p.soon) {
+                  return (
+                    <li key={p.path} className="rf-menu__row" style={{ '--i': i }}>
+                      <span className="rf-menu__item is-soon" aria-disabled="true">
+                        <span className="rf-menu__no">{p.no}</span>
+                        <span className="rf-menu__title">{p.title}</span>
+                        <span className="rf-menu__note">({p.note})</span>
+                        <span className="rf-menu__count" />
+                        <span className="rf-menu__arrow" aria-hidden="true">↗</span>
+                      </span>
+                    </li>
+                  )
+                }
                 return (
                   <li key={p.path} className="rf-menu__row" style={{ '--i': i }}>
                     <a

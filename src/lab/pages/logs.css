@@ -369,11 +369,24 @@
   .rf-logs__top > :last-child {
     display: none;
   }
+  /* 등장인물: 위 ALL 한 칸, 아래 S-01 · S-02 반반 (글자는 한 줄) */
   .rf-logs__filter {
     width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rf-logs__filter:not(.rf-logs__filter--kind) > :first-child {
+    grid-column: 1 / -1;
+    border-bottom: 1px solid var(--ink-20);
+  }
+  .rf-logs__filter:not(.rf-logs__filter--kind) > :nth-child(2) {
+    border-left: 0;
+  }
+  /* 첨부 종류: Any · Logs · Memos 세 칸 */
+  .rf-logs__filter--kind {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .rf-logs__opt {
-    flex: 1;
     justify-content: center;
     padding: 9px 6px;
     letter-spacing: 0.08em;
@@ -649,4 +662,13 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .rf-memo { animation: none; }
+}
+
+/* 처음 들어올 때 시작 위치로 옮기기 전까지 숨김 (STEP 7 다듬기) */
+.rf-logs {
+  transition: opacity 280ms var(--ease-out);
+}
+.rf-logs.is-settling {
+  opacity: 0;
+  transition: none;
 }
