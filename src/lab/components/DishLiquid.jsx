@@ -78,6 +78,7 @@ function liquidAt(x, y, t, R) {
   return Math.max(d, Math.hypot(x, y) - R)
 }
 const rand = (a, b) => a + Math.random() * (b - a)
+const introOn = () => document.documentElement.classList.contains('rf-intro-active')
 
 /* ── 셰이더 ── */
 const VERT = /* glsl */ `
@@ -441,7 +442,8 @@ export default function DishLiquid({ onHover, active = true }) {
       hoverRef.current?.(id)
     }
     const checkHover = () => {
-      if (mouse.target < 1 || !activeRef.current) return setHovered(null)
+      // 인트로 중에는 판정 안 함 (칩·패널 상태가 인트로 위로 튀어나오지 않게)
+      if (mouse.target < 1 || !activeRef.current || introOn()) return setHovered(null)
       const W = box.clientWidth
       const H = box.clientHeight
       const dpr = uniforms.uDpr.value

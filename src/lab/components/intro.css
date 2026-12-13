@@ -4,8 +4,6 @@
 
 :root {
   --intro-top: calc(var(--hud-inset) + var(--hud-ruler) + var(--sp-4));
-  --intro-vw: clamp(120px, 14vw, 220px);  /* 용기 폭 */
-  --intro-vh: clamp(220px, 44vh, 420px);  /* 용기 높이 */
   --intro-fill: 28%;                      /* 액체 수면 위치 (위에서부터) */
 }
 
@@ -24,20 +22,60 @@ html.rf-intro-active .rf-hero * {
   inset: 0;
   z-index: 8500;   /* HUD(8000) 위, 이비의 빛(9000)·커서(9500) 아래 */
   overflow: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+}
+/* 배경은 따로 그려야 걷힐 때 배경만 먼저 흐리게 할 수 있음 */
+.rf-intro::before {
+  content: '';
+  position: absolute;
+  inset: 0;
   background: radial-gradient(
     120% 80% at 50% 0%,
     var(--paper-light) 0%,
     var(--paper) 55%,
     var(--paper-deep) 100%
   );
-  -webkit-user-select: none;
-  user-select: none;
 }
 
-/* 걷히기: 아래에서 위로 */
+/* 걷히기 (1050ms, Intro.jsx T.exitDur와 같게)
+   - 글자·숫자: 각자 가까운 모서리 쪽으로 밀려나며 사라짐
+   - 배경·격자: 흐려짐 → 아래의 관찰 화면이 드러남
+   - 접시: 제자리에서 천천히 흐려짐 → 같은 자리의 진짜 접시로 이어짐 */
 .rf-intro.is-exit {
   pointer-events: none;
-  animation: rf-intro-wipe 520ms var(--ease-precise) forwards;
+}
+.rf-intro.is-exit::before {
+  animation: rf-intro-out 650ms var(--ease-out) 80ms both;
+}
+.rf-intro.is-exit .rf-intro__grid,
+.rf-intro.is-exit .rf-intro__hwrap,
+.rf-intro.is-exit .rf-intro__frog {
+  animation: rf-intro-out 420ms var(--ease-out) both;
+}
+.rf-intro.is-exit .rf-intro__vessel {
+  /* 접시는 가장 늦게, 천천히 (배경이 걷힌 뒤에도 잠깐 겹쳐 보임) */
+  animation: rf-intro-out 950ms ease-in-out 100ms both;
+}
+.rf-intro.is-exit .rf-intro__vlabel,
+.rf-intro.is-exit .rf-intro__vol {
+  animation: rf-intro-out 300ms var(--ease-out) both;
+}
+.rf-intro.is-exit .rf-intro__ui {
+  animation: rf-intro-away 620ms var(--ease-precise) both;
+}
+.rf-intro.is-exit .rf-intro__tl     { --away: -28px, -28px; }
+.rf-intro.is-exit .rf-intro__skip   { --away: 28px, -28px; }
+.rf-intro.is-exit .rf-intro__pct    { --away: -40px, 40px; }
+.rf-intro.is-exit .rf-intro__status { --away: 40px, 40px; animation-delay: 60ms; }
+
+@keyframes rf-intro-out {
+  from { opacity: 1; }
+  to   { opacity: 0; }
+}
+@keyframes rf-intro-away {
+  from { opacity: 1; transform: none; }
+  to   { opacity: 0; transform: translate(var(--away, 0, 0)); }
 }
 
 /* ── 그리드 ── */
@@ -54,7 +92,7 @@ html.rf-intro-active .rf-hero * {
   left: calc(var(--gutter) + (100% - 2 * var(--gutter)) * var(--i) / 12);
   background: var(--ink-10);
   transform: scaleY(0);
-  animation: rf-intro-y 700ms var(--ease-precise) calc(350ms + var(--k) * 45ms) forwards;
+  animation: rf-intro-y 450ms var(--ease-precise) calc(150ms + var(--k) * 30ms) forwards;
 }
 
 .rf-intro__h {
@@ -64,7 +102,7 @@ html.rf-intro-active .rf-hero * {
   height: 1px;
   background: var(--ink-10);
   transform: scaleX(0);
-  animation: rf-intro-x 800ms var(--ease-precise) 600ms forwards;
+  animation: rf-intro-x 450ms var(--ease-precise) 300ms forwards;
 }
 .rf-intro__h--a { top: 25%; }
 .rf-intro__h--b { top: 75%; }
@@ -83,70 +121,44 @@ html.rf-intro-active .rf-hero * {
   background: var(--ink-60);
   transform: scaleX(0);
   transform-origin: left center;
-  animation: rf-intro-x 600ms var(--ease-precise) 80ms forwards;
+  animation: rf-intro-x 450ms var(--ease-precise) 60ms forwards;
 }
 
 /* 예외: 비뚤게 그려졌다가 바로잡힘 */
 .rf-intro.is-tilt .rf-intro__hwrap {
   transform: rotate(0.5deg);
-  animation: rf-intro-untilt 180ms var(--ease-precise) 900ms forwards;
+  animation: rf-intro-untilt 180ms var(--ease-precise) 600ms forwards;
 }
 
-/* ── 용기 ── */
+/* ── 용기 = 접시 (리디자인 6-C) ──
+   진짜 접시(.rf-dish)와 같은 자리·크기 (Intro.jsx가 --dish-x/y/d를 채움)
+   못 찾으면 화면 가운데 */
 .rf-intro__vessel {
   position: absolute;
-  left: 50%;
-  top: 50%;
-  width: var(--intro-vw);
-  height: var(--intro-vh);
+  left: var(--dish-x, 50%);
+  top: var(--dish-y, 50%);
+  width: var(--dish-d, min(68svh, 78vw));
+  height: var(--dish-d, min(68svh, 78vw));
   transform: translate(-50%, -50%);
 }
 
-/* 테두리: 위 → 오른쪽 → 아래 → 왼쪽 순서로 그려짐 */
-.rf-intro__edge {
+/* 테두리: 12시에서 시작해 시계 방향으로 한 바퀴 (진짜 접시 테두리와 같은 굵기) */
+@property --rim-sweep {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+.rf-intro__rim {
   position: absolute;
-  background: var(--ink-40);
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px solid var(--ink-40);
+  -webkit-mask: conic-gradient(#000 var(--rim-sweep), transparent 0);
+  mask: conic-gradient(#000 var(--rim-sweep), transparent 0);
+  animation: rf-intro-rim 650ms var(--ease-precise) 420ms forwards;
 }
-.rf-intro__edge--t {
-  top: 0; left: 0; right: 0; height: 1px;
-  transform: scaleX(0);
-  transform-origin: left center;
-  animation: rf-intro-x 300ms var(--ease-precise) 750ms forwards;
-}
-.rf-intro__edge--r {
-  top: 0; right: 0; bottom: 0; width: 1px;
-  transform: scaleY(0);
-  transform-origin: center top;
-  animation: rf-intro-y 300ms var(--ease-precise) 900ms forwards;
-}
-.rf-intro__edge--b {
-  bottom: 0; left: 0; right: 0; height: 1px;
-  transform: scaleX(0);
-  transform-origin: right center;
-  animation: rf-intro-x 300ms var(--ease-precise) 1050ms forwards;
-}
-.rf-intro__edge--l {
-  top: 0; left: 0; bottom: 0; width: 1px;
-  transform: scaleY(0);
-  transform-origin: center bottom;
-  animation: rf-intro-y 300ms var(--ease-precise) 1200ms forwards;
-}
-
-/* 눈금 */
-.rf-intro__scale {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  right: 0;
-  width: 10px;
-  background-image:
-    repeating-linear-gradient(to bottom, var(--ink-40) 0 1px, transparent 1px 40px),
-    repeating-linear-gradient(to bottom, var(--ink-20) 0 1px, transparent 1px 8px);
-  background-size: 10px 100%, 5px 100%;
-  background-position: top right, top right;
-  background-repeat: no-repeat;
-  opacity: 0;
-  animation: rf-intro-fade 400ms var(--ease-out) 1150ms forwards;
+@keyframes rf-intro-rim {
+  to { --rim-sweep: 360deg; }
 }
 
 /* 모서리 + */
@@ -155,7 +167,7 @@ html.rf-intro-active .rf-hero * {
   width: 11px;
   height: 11px;
   opacity: 0;
-  animation: rf-intro-fade 300ms var(--ease-out) 1300ms forwards;
+  animation: rf-intro-fade 300ms var(--ease-out) 1000ms forwards;
 }
 .rf-intro__c::before,
 .rf-intro__c::after {
@@ -170,11 +182,12 @@ html.rf-intro-active .rf-hero * {
 .rf-intro__c--bl { bottom: -6px; left: -6px; }
 .rf-intro__c--br { bottom: -6px; right: -6px; }
 
-/* 액체 */
+/* 액체 (둥근 접시 안에서 차오름) */
 .rf-intro__clip {
   position: absolute;
   inset: 1px;
   overflow: hidden;
+  border-radius: 50%;
 }
 .rf-intro__liquid {
   position: absolute;
@@ -186,7 +199,7 @@ html.rf-intro-active .rf-hero * {
     rgba(var(--ink-rgb), 0.07)
   );
   border-top: 1px solid var(--ink-40);   /* 수면 */
-  animation: rf-intro-fill 800ms var(--ease-out) 1150ms forwards;
+  animation: rf-intro-fill 800ms var(--ease-out) 850ms forwards;   /* = Intro.jsx fillStart */
 }
 
 /* 연녹색이 번지는 자국 (모양은 매번 다름) */
@@ -205,7 +218,7 @@ html.rf-intro-active .rf-hero * {
   );
   opacity: 0;
   transform: translate(-50%, -20%) rotate(var(--rot)) scale(0.2);
-  animation: rf-intro-spread 800ms var(--ease-out) 2220ms forwards;
+  animation: rf-intro-spread 800ms var(--ease-out) 1670ms forwards;   /* 착지 − 50 */
 }
 
 /* 떨어지는 방울 */
@@ -221,7 +234,7 @@ html.rf-intro-active .rf-hero * {
   background: rgb(var(--evie-rgb));
   box-shadow: inset 0 0 0 1px var(--ink-20);
   opacity: 0;
-  animation: rf-intro-drop 320ms cubic-bezier(0.55, 0, 1, 0.45) 1950ms forwards;
+  animation: rf-intro-drop 320ms cubic-bezier(0.55, 0, 1, 0.45) 1400ms forwards;   /* 착지 1720 = Intro.jsx progressEnd */
 }
 
 /* 수면 물결 */
@@ -235,7 +248,7 @@ html.rf-intro-active .rf-hero * {
   border-radius: 50%;
   opacity: 0;
   transform: translate(-50%, -50%) scale(0.1);
-  animation: rf-intro-ripple 650ms var(--ease-out) 2250ms forwards;
+  animation: rf-intro-ripple 650ms var(--ease-out) 1700ms forwards;   /* 착지 − 20 */
 }
 
 /* 용기 라벨·부피 */
@@ -250,7 +263,7 @@ html.rf-intro-active .rf-hero * {
   color: var(--ink-60);
   white-space: nowrap;
   opacity: 0;
-  animation: rf-intro-fade 400ms var(--ease-out) 1150ms forwards;
+  animation: rf-intro-fade 400ms var(--ease-out) 850ms forwards;
 }
 .rf-intro__vlabel { bottom: 100%; left: 0; padding-bottom: 10px; }
 .rf-intro__vol    { top: 100%; right: 0; padding-top: 10px; }
@@ -318,7 +331,7 @@ html.rf-intro-active .rf-hero * {
 }
 .rf-intro__num {
   font-family: var(--font-display);
-  font-size: clamp(3.5rem, 11vw, 10rem);
+  font-size: clamp(3.5rem, 8vw, 7rem);   /* 큰 화면에서 너무 커 보이지 않게 상한을 낮춤 */
   font-stretch: var(--display-stretch);
   line-height: 0.85;
   letter-spacing: -0.02em;
@@ -379,17 +392,9 @@ html.rf-intro-active .rf-hero * {
   }
 }
 
-@keyframes rf-intro-wipe {
-  from { clip-path: inset(0 0 0 0); }
-  to   { clip-path: inset(0 0 100% 0); }
-}
 
 /* ── 좁은 화면 ── */
 @media (max-width: 600px) {
-  :root {
-    --intro-vw: 30vw;
-    --intro-vh: 38vh;
-  }
   .rf-intro__v.is-odd {
     display: none;   /* 그리드 12칸 → 6칸 */
   }
@@ -401,4 +406,36 @@ html.rf-intro-active .rf-hero * {
     align-items: flex-start;
     text-align: left;
   }
+}
+/* 인트로가 걷힐 때 패널이 옆(폰: 아래)에서 들어옴 */
+html.rf-intro-active .rf-panel {
+  opacity: 0;
+  transform: translateX(28px);
+}
+@media (max-width: 820px) {
+  html.rf-intro-active .rf-panel {
+    transform: translateY(28px);
+  }
+}
+
+/* 좁은 화면: 상태 문구가 왼쪽 위에 있으므로 위로 빠짐 */
+@media (max-width: 600px) {
+  .rf-intro.is-exit .rf-intro__status { --away: -28px, -36px; }
+}
+
+/* 걷힐 때 아래의 메인 화면: 흐린 채로 조금 머물다가 초점이 딱 맞음
+   (인트로 글자가 빠져나가는 동안 아래 HUD 글자와 겹쳐 보이지 않게)
+   시간은 Intro.jsx T.focusDur(1500)와 같게 */
+html.rf-intro-focus .rf-view,
+html.rf-intro-focus .rf-hud,
+html.rf-intro-focus .rf-menubar,
+html.rf-intro-focus .rf-panel {
+  animation: rf-intro-focus 1500ms linear both;
+}
+@keyframes rf-intro-focus {
+  0%   { filter: blur(6px); }
+  15%  { filter: blur(9px); }
+  72%  { filter: blur(0); }
+  82%  { filter: blur(1.5px); }
+  100% { filter: blur(0); }
 }

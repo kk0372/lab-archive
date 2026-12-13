@@ -7,30 +7,33 @@ import './intro.css'
    PACE: 전체 속도 배율 (1 = 원래 속도, 클수록 느림)
    HOLD: 100%에 도달한 뒤 걷히기 전까지 멈추는 시간 (ms)
    ────────────────────────────────────────────── */
-const PACE = 1.1
+const PACE = 1
 const HOLD = 200
 
 const ms = (v) => v * PACE
 
 const T = {
-  progressEnd: ms(2500),       // 000% → 100%
-  fillStart: ms(1150),         // 액체가 차오르기 시작 (CSS와 맞물림)
+  /* ⚠️ 시간을 옮길 때는 intro.css의 같은 숫자도 함께 (아래 '= CSS' 표시)
+     방울 착지 = drop 시작 1400 + 떨어지는 시간 320 = 1720 = 100% 되는 순간 */
+  progressEnd: ms(1720),       // 000% → 100% (= 방울 착지)
+  fillStart: ms(850),          // 액체가 차오르기 시작 (= CSS .rf-intro__liquid)
   fillDur: ms(800),
-  exitAt: ms(2650) + HOLD,     // 화면이 걷히기 시작
-  exitDur: 520,                // 걷히는 시간 (intro.css의 rf-intro-wipe와 같게, 늦추지 않음)
-  frogAt: ms(1700),
+  exitAt: ms(1870) + HOLD,     // 화면이 걷히기 시작 (100%에서 150ms 뒤 + HOLD)
+  exitDur: 1050,               // 걷히는 시간 (intro.css의 .is-exit 애니메이션과 같게, 늦추지 않음)
+  focusDur: 1500,              // 걷힐 때 아래 메인 화면이 흐렸다가 초점이 맞는 시간 (intro.css rf-intro-focus와 같게)
+  frogAt: ms(1400),
   frogHold: 90,                // 개구리가 보이는 시간 (늦추지 않음)
   anomalyChance: 0.05,         // 예외가 생길 확률
 }
 
 const STATUS = [
   [0, 'Initialising observation'],
-  [400, 'Aligning grid — 12 col'],
-  [950, 'Containment — sealed'],
-  [1250, 'Filling medium — 23.0°C'],
-  [1950, 'Sample introduced'],
-  [2350, 'Subject status — stable'],
-  [2520, 'Access granted'],
+  [200, 'Aligning grid — 12 col'],
+  [650, 'Containment — sealed'],
+  [950, 'Filling medium — 23.0°C'],
+  [1400, 'Sample introduced'],
+  [1570, 'Subject status — stable'],
+  [1720, 'Access granted'],
 ].map(([t, text]) => [ms(t), text])
 
 const VOLUME = 34.0
@@ -104,12 +107,32 @@ export default function Intro() {
     return () => html.classList.remove('rf-intro-active')
   }, [])
 
+  /* 용기를 진짜 접시(.rf-dish)와 같은 자리·크기로 → 걷힐 때 그대로 이어짐 */
+  useLayoutEffect(() => {
+    if (!playing) return
+    const place = () => {
+      const root = rootRef.current
+      const dish = document.querySelector('.rf-dish')
+      if (!root || !dish) return
+      const r = dish.getBoundingClientRect()
+      if (!r.width) return
+      root.style.setProperty('--dish-x', `${r.left + r.width / 2}px`)
+      root.style.setProperty('--dish-y', `${r.top + r.height / 2}px`)
+      root.style.setProperty('--dish-d', `${r.width}px`)
+    }
+    place()
+    window.addEventListener('resize', place)
+    return () => window.removeEventListener('resize', place)
+  }, [])
+
   useEffect(() => {
     if (!playing) return
     let disposed = false
     let exiting = false
     let raf = 0
     let exitTimer = 0
+    let focusTimer = 0
+    const html = document.documentElement
     const timers = []
     const start = performance.now()
 
@@ -157,7 +180,7 @@ export default function Intro() {
 
     /* 예외 */
     if (RUN.anomaly === 'tilt') {
-      at(ms(600), () => setStatus('Line 01 — deviation +0.5°', true))
+      at(ms(350), () => setStatus('Line 01 — deviation +0.5°', true))
     }
     if (RUN.anomaly === 'frog') {
       at(T.frogAt, () => {
@@ -179,8 +202,10 @@ export default function Intro() {
       if (volRef.current) volRef.current.textContent = VOLUME.toFixed(1)
       setStatus('Access granted')
 
-      // 히어로 애니메이션 재생 시작
-      document.documentElement.classList.remove('rf-intro-active')
+      // 히어로 애니메이션 재생 시작 + 아래 메인 화면은 흐렸다가 초점이 맞음
+      html.classList.remove('rf-intro-active')
+      html.classList.add('rf-intro-focus')
+      focusTimer = setTimeout(() => html.classList.remove('rf-intro-focus'), T.focusDur)
       try {
         sessionStorage.setItem('rf-intro-seen', '1')
       } catch {
@@ -206,6 +231,8 @@ export default function Intro() {
       disposed = true
       timers.forEach(clearTimeout)
       clearTimeout(exitTimer)
+      clearTimeout(focusTimer)
+      html.classList.remove('rf-intro-focus')
       cancelAnimationFrame(raf)
       window.removeEventListener('keydown', onKey)
     }
@@ -249,11 +276,8 @@ export default function Intro() {
 
       {/* 용기 */}
       <div className="rf-intro__vessel" aria-hidden="true">
-        <span className="rf-intro__edge rf-intro__edge--t" />
-        <span className="rf-intro__edge rf-intro__edge--r" />
-        <span className="rf-intro__edge rf-intro__edge--b" />
-        <span className="rf-intro__edge rf-intro__edge--l" />
-        <span className="rf-intro__scale" />
+        {/* 접시 테두리: 위에서부터 한 바퀴 그려짐 */}
+        <span className="rf-intro__rim" />
         <span className="rf-intro__c rf-intro__c--tl" />
         <span className="rf-intro__c rf-intro__c--tr" />
         <span className="rf-intro__c rf-intro__c--bl" />
