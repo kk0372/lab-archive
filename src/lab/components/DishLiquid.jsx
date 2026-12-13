@@ -46,7 +46,6 @@ const CONFIG = {
   dropMagnify: 0.8,       // 안쪽 확대 (작을수록 크게 확대)
   dropPace: [2600, 7000], // 다음 목적지를 고르는 간격 (ms, 최소·최대)
   dropCuriosity: 0.3,     // 커서 쪽으로 다가오는 정도 (0 = 무시)
-  cursorHit: 22,          // 커서 판정 반지름 (px). 커서 바깥 원(cursor.css --ring-size의 절반)과 맞춤
 
   // 커서 (끈적한 느낌)
   mouseRadius: 0.11,      // 커서 자리에 파이는 구멍 크기
@@ -54,7 +53,6 @@ const CONFIG = {
   mouseFollow: 3.5,       // 구멍이 커서를 따라가는 빠르기 (작을수록 늦게 = 끈적)
   mouseHeal: 1.1,         // 지나간 자리가 다시 메워지는 빠르기 (작을수록 길게 끌림)
   mouseIn: 2.2,           // 커서가 들어왔을 때 구멍이 생기는 빠르기
-  cursorGap: 6,           // 커서 바깥 원 ~ 예온 액체 최소 거리 (px). 액체는 원 안으로 절대 안 들어옴
 
   // 다른 페이지 뒤에 깔렸을 때
   behindFps: 24,          // 초당 그리는 횟수 (메인은 화면 주사율 그대로)
@@ -108,9 +106,6 @@ uniform float uZoom;
 uniform vec2 uMouse;       // 구멍 앞쪽 (커서를 늦게 따라감)
 uniform vec2 uMouseTail;   // 구멍 뒤쪽 (더 늦게 따라감 → 지나간 자리가 천천히 메워짐)
 uniform float uMousePush;
-uniform vec2 uCursor;      // 실제 커서 자리 (지연 없음)
-uniform float uCursorR;    // 커서 바깥 원 + 여유 (버퍼 px)
-uniform float uCursorAmt;
 uniform float uMouseAmt;
 uniform float uMouseR;
 uniform vec3 uDrop;       // x, y, radius
@@ -165,12 +160,6 @@ float liquid(vec2 p) {
   if (uMouseAmt > 0.001) {
     float m = sdSeg(p, uMouseTail, uMouse) - s * uMouseR * uMouseAmt;
     d = smax(d, -m, s * 0.16 * uMouseAmt + 0.001);
-  }
-
-  // 커서 원 안은 항상 비어 있음 (관찰자는 액체와 닿지 않음)
-  if (uCursorAmt > 0.001) {
-    float cz = length(p - uCursor) - uCursorR * uCursorAmt;
-    d = smax(d, -cz, s * 0.04 * uCursorAmt + 0.001);
   }
 
   // 이비 방울을 비켜서 흐름
@@ -334,9 +323,6 @@ export default function DishLiquid({ onHover, active = true }) {
       uMouseAmt: { value: 0 },
       uMouseR: { value: CONFIG.mouseRadius },
       uMouseTail: { value: new THREE.Vector2(-1e4, -1e4) },
-      uCursor: { value: new THREE.Vector2(-1e4, -1e4) },
-      uCursorR: { value: 0 },
-      uCursorAmt: { value: 0 },
       uMousePush: { value: CONFIG.mousePush },
       uDrop: { value: new THREE.Vector3(-1e4, -1e4, 0) },
       uDropMag: { value: CONFIG.dropMagnify },
@@ -420,7 +406,7 @@ export default function DishLiquid({ onHover, active = true }) {
 
     /* ── 커서 (예온의 액체는 밀려남) ── */
     // x,y = 실제 커서 / sx,sy = 구멍 앞쪽 / tx,ty = 구멍 뒤쪽
-    const mouse = { x: 0, y: 0, sx: 0, sy: 0, tx: 0, ty: 0, amt: 0, cur: 0, target: 0 }
+    const mouse = { x: 0, y: 0, sx: 0, sy: 0, tx: 0, ty: 0, amt: 0, target: 0 }
 
     const onMove = (e) => {
       if (e.pointerType === 'touch') return
@@ -449,9 +435,6 @@ export default function DishLiquid({ onHover, active = true }) {
 
     /* ── 커서가 어느 액체 위에 있는지 (이비 방울이 먼저) ── */
     let hovered = null
-    // 커서 바깥 원 반지름: CSS 값을 읽고, 없으면 CONFIG 값
-    const ringPx = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ring-size'))
-    const hitR = ringPx > 0 ? ringPx / 2 : CONFIG.cursorHit
     const setHovered = (id) => {
       if (id === hovered) return
       hovered = id
@@ -463,11 +446,11 @@ export default function DishLiquid({ onHover, active = true }) {
       const H = box.clientHeight
       const dpr = uniforms.uDpr.value
       const [dx, dy, dr] = [drop.x, drop.y, uniforms.uDrop.value.z / dpr]
-      // 커서 바깥 원이 액체에 닿으면 "위에 있음"으로 봄
-      if (Math.hypot(mouse.x - dx, mouse.y - dy) < dr + hitR) return setHovered('evie')
+      // 커서 점이 액체 안에 있을 때만 "위에 있음" (이비는 2px 여유)
+      if (Math.hypot(mouse.x - dx, mouse.y - dy) < dr + 2) return setHovered('evie')
       const R = Math.min(W, H) / 2 - CONFIG.wallInset
       const d = liquidAt(mouse.x - W / 2, H / 2 - mouse.y, uniforms.uTime.value, R)
-      setHovered(d < hitR + CONFIG.cursorGap + 4 ? 'yeon' : null)
+      setHovered(d < 0 ? 'yeon' : null)
     }
 
     /* ── 이비 방울 (예측할 수 없게 + 커서 쪽으로 다가옴) ── */
@@ -548,10 +531,6 @@ export default function DishLiquid({ onHover, active = true }) {
       const ease = (k) => Math.min(1, dt * k)
       if (!activeRef.current) mouse.target = 0
       mouse.amt += (mouse.target - mouse.amt) * ease(CONFIG.mouseIn)
-      mouse.cur += (mouse.target - mouse.cur) * ease(14)
-      uniforms.uCursorAmt.value = mouse.cur
-      uniforms.uCursor.value.set(mouse.x * dpr, (H - mouse.y) * dpr)
-      uniforms.uCursorR.value = (hitR + CONFIG.cursorGap) * dpr
       mouse.sx += (mouse.x - mouse.sx) * ease(CONFIG.mouseFollow)
       mouse.sy += (mouse.y - mouse.sy) * ease(CONFIG.mouseFollow)
       mouse.tx += (mouse.sx - mouse.tx) * ease(CONFIG.mouseHeal)
@@ -570,7 +549,7 @@ export default function DishLiquid({ onHover, active = true }) {
       raf = requestAnimationFrame(loop)
       // 뒤에 깔렸을 때는 초당 behindFps번만 그림 (부담 줄이기)
       if (!activeRef.current && now - last < 1000 / CONFIG.behindFps) return
-      const dt = Math.min((now - last) / 1000, 0.1)
+      const dt = Math.min((now - last) / 1000, activeRef.current ? 0.05 : 0.1)
       last = now
       if (!visible) return
       uniforms.uTime.value += dt * CONFIG.speed
