@@ -276,7 +276,8 @@ function DayAdd({ dateKey, holder }) {
     if (busy) return
     setBusy(true)
     try {
-      const id = holder?.id ?? (await ensureDayHolder(dateKey))
+      // 화면이 기억하는 날짜 자리는 이미 지워졌을 수 있으니 늘 새로 찾음 (없으면 만듦)
+      const id = await ensureDayHolder(dateKey)
       go(`/admin/logs/${id}/attach/new?kind=${kind}&from=${encodeURIComponent(`/logs?at=${id}`)}`)
     } catch (err) {
       console.warn('[RF-01] day holder failed:', err)

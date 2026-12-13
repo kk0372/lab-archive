@@ -20,7 +20,15 @@ import {
 } from '../data/api.js'
 import { processImage } from '../data/resize.js'
 import { useAuth } from '../data/auth.js'
-import { KINDS, fetchAttachmentsOf, saveAttachment, attachCode } from '../data/attachments.js'
+import {
+  KINDS,
+  fetchAttachmentsOf,
+  saveAttachment,
+  attachCode,
+  dayKey,
+  ensureDayHolder,
+  dropEmptyHolder,
+} from '../data/attachments.js'
 import { sanitizeHtml, embedFromUrl, storagePathsIn, htmlText, EMBED_HOSTS } from '../data/html.js'
 import './admin.css'
 import './editor.css'
@@ -31,7 +39,8 @@ const SUBJECTS = [
   { id: 'evie', label: '이비', code: 'S-02' },
 ]
 
-const EMPTY = { kind: 'note', title: '', body: '', subjects: [], title_hidden: false, hint: '' }
+// day: 붙을 날짜 'YYYY-MM-DD' — 바꿔서 저장하면 그날의 날짜 자리로 옮김
+const EMPTY = { kind: 'note', title: '', body: '', subjects: [], title_hidden: false, hint: '', day: '' }
 const fromRow = (a) => ({
   kind: a.kind,
   title: a.title ?? '',
@@ -149,13 +158,14 @@ export default function AttachEditor() {
         if (!alive) return
         if (!p || p.section !== 'logs') return setMissing(true)
         setLog(p)
-        let base = { ...EMPTY, kind: startKind }
+        const day = dayKey(p.observed_at ?? p.created_at)
+        let base = { ...EMPTY, kind: startKind, day }
         let r = null
         if (!isNew) {
           const list = await fetchAttachmentsOf(logId)
           r = list.find((a) => a.id === aid) ?? null
           if (!r) return alive && setMissing(true)
-          base = fromRow(r)
+          base = { ...fromRow(r), day }
         }
         if (!alive) return
         setRow(r)
@@ -219,6 +229,20 @@ export default function AttachEditor() {
   const chars = useMemo(() => (form ? htmlText(preview).length : 0), [preview, form])
 
   /* ── 들어올 수 없는 경우 ── */
+  /* 새 첨부를 저장하지 않은 채 다른 곳으로 가도 빈 날짜 자리가 남지 않게.
+     (개발 모드의 두 번 마운트에 지워지지 않도록 1초 뒤부터만) */
+  useEffect(() => {
+    if (!isNew || !valid) return
+    let armed = false
+    const t = setTimeout(() => {
+      armed = true
+    }, 1000)
+    return () => {
+      clearTimeout(t)
+      if (armed) dropEmptyHolder(logId).catch(() => {})
+    }
+  }, [isNew, valid, logId])
+
   if (!valid) return <Gate title="No record" text="Unknown address." to="/admin/logs" linkText="← Research logs" />
   if (loading) return <Gate title="Attachment" text="Verifying session…" blink />
   if (!user)
@@ -323,8 +347,14 @@ export default function AttachEditor() {
     const orphan = uploaded.filter((p) => !keep.has(p))
     if (orphan.length) removeImages(orphan)
     dropDraft(dkey)
+    // 날짜에 붙이려고 막 만든 빈 날짜 자리였으면 지우고 Logs로
+    if (isNew && (await dropEmptyHolder(logId).catch(() => false))) {
+      go(from && from.startsWith('/logs') ? '/logs' : '/admin/logs')
+      return
+    }
     go(logPath)
   }
+
 
   const onCancel = () => {
     if (dirty && !discard) {
@@ -347,6 +377,11 @@ export default function AttachEditor() {
       setMessage('Body required.')
       return
     }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(form.day ?? '')) {
+      setStatus('error')
+      setMessage('Pick a day.')
+      return
+    }
     if (lock.mode === 'set' && lock.pass && lock.pass.length < 4) {
       setStatus('error')
       setMessage('Passphrase must be at least 4 characters.')
@@ -356,8 +391,12 @@ export default function AttachEditor() {
     setMessage('')
     try {
       const images = storagePathsIn(form.body)
+      // 날짜를 바꿨으면 그날의 날짜 자리로 (없으면 만듦). 그날 기록이 있어도 기록이 아니라 날짜 자리에 붙임
+      const hereDay = dayKey(log.observed_at ?? log.created_at)
+      const moving = form.day !== hereDay
+      const targetId = moving ? await ensureDayHolder(form.day) : logId
       const fields = {
-        log_id: logId,
+        log_id: targetId,
         kind: form.kind,
         title: form.title.trim(),
         body: form.body,
@@ -366,9 +405,10 @@ export default function AttachEditor() {
         hint: form.hint.trim(),
         images,
       }
-      if (isNew) {
-        const others = await fetchAttachmentsOf(logId)
-        fields.sort = others.filter((a) => a.kind === form.kind).length
+      if (isNew || moving) {
+        // 그날 같은 종류의 맨 뒤로
+        const others = await fetchAttachmentsOf(targetId)
+        fields.sort = others.filter((a) => a.kind === form.kind && a.id !== aid).length
       }
       const lockArg =
         lock.mode === 'remove' ? null : lock.mode === 'set' && lock.pass ? lock.pass : undefined
@@ -386,7 +426,15 @@ export default function AttachEditor() {
       setRow(saved)
       setStatus('idle')
       setMessage(`${attachCode(saved)} ${isNew ? 'committed' : 'revised'}.`)
-      if (isNew) go(`/admin/logs/${logId}/attach/${saved.id}${from ? `?from=${encodeURIComponent(from)}` : ''}`)
+      if (moving) {
+        // 원래 날짜 자리가 비었으면 지움 (본문 있는 기록은 그대로)
+        const dropped = await dropEmptyHolder(logId).catch(() => false)
+        const back = !from || from.startsWith('/logs') ? `/logs?at=${targetId}` : from
+        setMessage(`${attachCode(saved)} moved to ${form.day}${dropped ? ' — empty date holder removed' : ''}.`)
+        go(`/admin/logs/${targetId}/attach/${saved.id}?from=${encodeURIComponent(back)}`)
+      } else if (isNew) {
+        go(`/admin/logs/${logId}/attach/${saved.id}${from ? `?from=${encodeURIComponent(from)}` : ''}`)
+      }
     } catch (err) {
       console.warn('[RF-01] attachment commit failed:', err)
       setStatus('error')
@@ -463,6 +511,18 @@ export default function AttachEditor() {
             <li>
               <span className="rf-label">Stamp</span>
               <span className="rf-spec__value rf-mono">{dayLabel(logWhen)}</span>
+            </li>
+            <li>
+              <span className="rf-label">Day</span>
+              <span className="rf-spec__value rf-mono">
+                <input
+                  className="rf-aed__day"
+                  type="date"
+                  value={form.day ?? ''}
+                  onChange={set('day')}
+                  aria-label="Day this attachment belongs to"
+                />
+              </span>
             </li>
             <li>
               <span className="rf-label">Code</span>

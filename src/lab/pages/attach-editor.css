@@ -168,3 +168,18 @@
     max-height: none;
   }
 }
+
+/* 붙을 날짜 (바꿔서 저장하면 그날로 옮김) */
+.rf-aed__day {
+  padding: 2px 0;
+  border: 0;
+  border-bottom: 1px solid var(--ink-20);
+  background: transparent;
+  font: inherit;
+  color: var(--ink);
+  text-align: right;
+}
+.rf-aed__day:focus-visible {
+  outline: none;
+  border-bottom-color: var(--ink);
+}

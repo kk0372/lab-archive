@@ -173,10 +173,34 @@ export function orderDay(lists) {
   })
 }
 
+/* 이 브라우저 시간 기준 날짜 'YYYY-MM-DD' (Logs 화면의 날짜 칸과 같은 기준) */
+export function dayKey(iso) {
+  const d = new Date(iso)
+  const p = (n) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+}
+
 /* 날짜 자리: 제목·본문이 없는 기록 = 그날에 첨부만 붙이기 위한 자리 (화면에 기록으로 안 보임) */
 export const isHolder = (r) => !r.locked && !(r.title ?? '').trim() && !(r.body ?? '').trim()
 
 /* 그날의 날짜 자리를 찾고, 없으면 만듦 (주인만). dateKey = 'YYYY-MM-DD' (이 브라우저 시간 기준) */
+/* 첨부가 하나도 안 남은 날짜 자리를 지움 (본문 있는 기록은 절대 안 지움). 지웠으면 true */
+export async function dropEmptyHolder(logId) {
+  const { data: post, error } = await supabase
+    .from('posts')
+    .select('id, section, title, body')
+    .eq('id', logId)
+    .maybeSingle()
+  if (error || !post || post.section !== 'logs' || !isHolder(post)) return false
+  const { count, error: e2 } = await supabase
+    .from('attachments')
+    .select('id', { count: 'exact', head: true })
+    .eq('log_id', logId)
+  if (e2 || count) return false
+  const { error: e3 } = await supabase.from('posts').delete().eq('id', logId)
+  return !e3
+}
+
 export async function ensureDayHolder(dateKey) {
   const start = new Date(`${dateKey}T00:00:00`)
   const end = new Date(start)
