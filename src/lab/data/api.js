@@ -151,6 +151,13 @@ export function fmtDateTime(iso) {
 
 /* 글 삭제: DB 먼저 → 저장소 이미지 나중. 지운 이미지 개수를 돌려줌 */
 export async function deletePost(post) {
+  // logs 기록이면 붙은 첨부(글 로그·메모)의 이미지도 같이 치움 (첨부 행은 DB가 같이 지움)
+  let attached = []
+  if (post.section === 'logs') {
+    const { data: rows } = await supabase.from('attachments').select('images').eq('log_id', post.id)
+    attached = (rows ?? []).flatMap((r) => r.images ?? [])
+  }
+
   const { data, error } = await supabase
     .from('posts')
     .delete()
@@ -167,6 +174,8 @@ export async function deletePost(post) {
     if (e2) console.warn('[RF-01] image cleanup failed:', e2)
     else removed = gone?.length ?? 0
   }
+
+  if (attached.length) removed += await removeImages(attached)
 
   notifyPostsChanged()
   return removed

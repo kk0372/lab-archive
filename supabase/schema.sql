@@ -5,6 +5,7 @@
 -- 그 외 대시보드 설정:
 --   - Storage: 버킷 'images' 생성, Public 켜기
 --   - Authentication → Sign In / Providers → Allow new users to sign up 끄기
+-- 이 파일 다음에 실행: step7-attachments.sql (Research logs 첨부·글마다 비밀번호)
 -- ==========================================================
 begin;
 create extension if not exists pgcrypto with schema extensions;
