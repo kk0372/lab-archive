@@ -8,6 +8,9 @@ import { dayNumber } from '../data/api.js'
 const CONFIG = {
   roomTemp: '23.0',
   anomalyTemp: '23.1',              // 아주 가끔 튀는 값
+  nightTemp: '21.4',                // 새벽 관찰 때 (이스터에그 G)
+  nightAnomalyTemp: '21.5',
+  nightHours: [3, 5],               // 보는 사람 시간으로 3:00 ~ 4:59
   anomalyEveryMs: [20000, 45000],   // 몇 초에 한 번 튈지 (최소, 최대)
   anomalyHoldMs: 700,               // 튄 상태로 유지되는 시간
   obsStart: 147,                    // 첫 방문 때 148번부터 시작
@@ -51,6 +54,13 @@ const recTime = () => {
   const s = Math.floor((Date.now() - REC_START) / 1000)
   return `${pad2(Math.floor(s / 3600))}:${pad2(Math.floor(s / 60) % 60)}:${pad2(s % 60)}`
 }
+/* 이스터에그 G: 새벽 관찰. ?lab&egg=night → 항상 (테스트용) */
+const forceNight = /[?&]egg=night\b/.test(window.location.search)
+const isNight = () => {
+  const h = new Date().getHours()
+  return forceNight || (h >= CONFIG.nightHours[0] && h < CONFIG.nightHours[1])
+}
+
 const dayNow = () => {
   const n = dayNumber(new Date().toISOString())
   return n == null ? '???' : String(n).padStart(3, '0')
@@ -66,6 +76,7 @@ export default function HudFrame({ shell = false }) {
   const markYRef = useRef(null)
   const recRef = useRef(null)
   const dayRef = useRef(null)
+  const nightRef = useRef(null)
 
   useEffect(() => {
     /* ── 커서 좌표 + 눈금자 표시선 ── */
@@ -101,7 +112,16 @@ export default function HudFrame({ shell = false }) {
       second: '2-digit',
       hour12: false,
     })
+    let night = null
     const tickClock = () => {
+      // 새벽 관찰: REC 옆 (Night shift) + 방 온도가 조금 낮음
+      const n = isNight()
+      if (n !== night) {
+        night = n
+        if (nightRef.current) nightRef.current.hidden = !n
+        const el = tempRef.current
+        if (el && !el.classList.contains('is-anomaly')) el.textContent = n ? CONFIG.nightTemp : CONFIG.roomTemp
+      }
       if (clockRef.current) clockRef.current.textContent = fmt.format(new Date())
       if (recRef.current) recRef.current.textContent = recTime()
       if (dayRef.current) dayRef.current.textContent = dayNow()
@@ -116,10 +136,10 @@ export default function HudFrame({ shell = false }) {
       anomalyId = setTimeout(() => {
         const el = tempRef.current
         if (!el) return
-        el.textContent = CONFIG.anomalyTemp
+        el.textContent = night ? CONFIG.nightAnomalyTemp : CONFIG.anomalyTemp
         el.classList.add('is-anomaly')
         anomalyId = setTimeout(() => {
-          el.textContent = CONFIG.roomTemp
+          el.textContent = night ? CONFIG.nightTemp : CONFIG.roomTemp
           el.classList.remove('is-anomaly')
           schedule()
         }, CONFIG.anomalyHoldMs)
@@ -158,7 +178,12 @@ export default function HudFrame({ shell = false }) {
           <div className="rf-hud__readout rf-hud__readout--tr">
             <span>
               <i className="rf-hud__rec" /> Rec <b ref={recRef}>{recTime()}</b>
+              <span ref={nightRef} className="rf-hud__night" hidden>
+                {' '}(Night shift)
+              </span>
             </span>
+            {/* 이스터에그 C: 메인에서 frog를 치면 잠깐 (ObsShell이 html.rf-egg-frog를 붙임) */}
+            <span className="rf-hud__egg">Unmodelled input — ignored</span>
           </div>
 
           {/* 왼쪽 아래: 배율 + 축척 막대 */}

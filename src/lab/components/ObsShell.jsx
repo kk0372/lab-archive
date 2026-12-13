@@ -17,10 +17,13 @@ import './observation.css'
    - DEVIATION: 이비 방울이 예온 액체에 닿으면 S-01이 0.45초 'DEVIATION' (패널 줄 + 칩)
                 메인을 1분 방치하면 이비가 다가가 닿고, 닿아 있는 동안 계속
    - FROG: 이비에 커서를 올릴 때마다 2% → 커서가 떠날 때까지 'FROG (분류 보류)'
+   - frog 입력 (C): 메인에서 f-r-o-g를 치면 접시 가로선 위에 개구리가 잠깐 앉았다 사라지고,
+                    HUD REC 아래에 'Unmodelled input — ignored' (인트로 개구리 예외와 같은 문구)
    테스트: ?lab&egg=frog (FROG 항상) / ?lab&egg=idle (방치 5초)
    ========================================================== */
 const FROG_CHANCE = 0.02
 const FLASH_MS = 450
+const FROG_SIGHT_MS = 1600
 const forceFrog = () => /[?&]egg=frog\b/.test(window.location.search)
 export default function ObsShell({ home, selected }) {
   const [hover, setHover] = useState(null) // 'yeon' | 'evie' | null
@@ -44,6 +47,35 @@ export default function ObsShell({ home, selected }) {
   }, [])
   useEffect(() => () => clearTimeout(flashTimer.current), [])
 
+  // C: 메인에서 f-r-o-g 입력 (글 쓰는 칸 안에서는 무시)
+  const [sight, setSight] = useState(false)
+  useEffect(() => {
+    if (!home) return
+    let typed = ''
+    let timer = 0
+    const onKey = (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.key.length !== 1) return
+      if (e.target.closest?.('input, textarea, [contenteditable]')) return
+      typed = (typed + e.key.toLowerCase()).slice(-4)
+      if (typed !== 'frog') return
+      typed = ''
+      clearTimeout(timer)
+      setSight(true)
+      document.documentElement.classList.add('rf-egg-frog')
+      timer = setTimeout(() => {
+        setSight(false)
+        document.documentElement.classList.remove('rf-egg-frog')
+      }, FROG_SIGHT_MS)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      clearTimeout(timer)
+      setSight(false)
+      document.documentElement.classList.remove('rf-egg-frog')
+    }
+  }, [home])
+
   const yeonKey = home && (flash || hold) ? 'deviation' : null
   const live = home && hover ? hover : null
   const status = live ? readStatus(live, live === 'yeon' ? yeonKey : frog ? 'frog' : null) : null
@@ -62,6 +94,16 @@ export default function ObsShell({ home, selected }) {
           <div className="rf-dish" aria-hidden="true">
             <DishLiquid onHover={onHover} onDeviation={onDeviation} active={home} />
             <span className="rf-dish__rim" />
+            {/* C: 인트로와 같은 개구리 실루엣 */}
+            <svg className={`rf-dish__frog${sight ? ' is-on' : ''}`} viewBox="0 0 40 30" aria-hidden="true">
+              <g fill="currentColor">
+                <circle cx="13" cy="7" r="4.5" />
+                <circle cx="27" cy="7" r="4.5" />
+                <ellipse cx="20" cy="17" rx="13" ry="9" />
+                <ellipse cx="7" cy="26" rx="6" ry="3" />
+                <ellipse cx="33" cy="26" rx="6" ry="3" />
+              </g>
+            </svg>
           </div>
         </div>
       </section>

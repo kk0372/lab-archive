@@ -181,6 +181,19 @@ html.rf-cursor-visible .rf-hud__marker {
   align-items: flex-end;
 }
 
+/* 이스터에그 G: 새벽 관찰 표시 */
+.rf-hud__night {
+  color: var(--ink-60);
+}
+/* 이스터에그 C: frog 입력 때만 REC 아래에 잠깐 */
+.rf-hud__egg {
+  display: none;
+  color: var(--alert);
+}
+html.rf-egg-frog .rf-hud__egg {
+  display: inline;
+}
+
 /* 이상값: 유일하게 빨간색이 쓰이는 순간 */
 .rf-hud__readout b.is-anomaly {
   color: var(--alert);

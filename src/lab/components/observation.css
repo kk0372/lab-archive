@@ -76,6 +76,23 @@
   border-radius: 50%;
   border: 1px solid var(--ink-20);
 }
+/* 이스터에그 C: 접시 가운데 가로선 위에 앉은 개구리 (frog 입력, ObsShell) */
+.rf-dish__frog {
+  position: absolute;
+  top: 50%;
+  left: 74%;
+  width: 30px;
+  height: 23px;
+  color: var(--ink-60);
+  transform: translate(-50%, -100%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 500ms var(--ease-out);
+}
+.rf-dish__frog.is-on {
+  opacity: 0.85;
+  transition-duration: 90ms;   /* 나타날 땐 인트로처럼 툭, 사라질 땐 천천히 */
+}
 
 /* ── 유리 패널 ── */
 .rf-panel {
