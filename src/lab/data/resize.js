@@ -104,3 +104,67 @@ export async function processImage(file) {
     URL.revokeObjectURL(url)
   }
 }
+/* ==========================================================
+   목록용 작은 그림 (리디자인 5-D)
+   큰 원본을 작은 칸에 그대로 줄이면 선이 자글자글하게 깨져 보임
+   → 미리 부드럽게 줄인 그림을 따로 저장해서 목록에서 씀
+   ========================================================== */
+
+export const THUMB = {
+  // 카드(3:4, 잘라서 꽉 채움)를 화면 배율 2로 덮을 만큼: 폭 640 · 높이 860 이상
+  // 가로로 긴 그림은 높이 기준, 세로로 긴 그림은 폭 기준으로 줄어듦
+  coverW: 640,
+  coverH: 860,
+  quality: 0.84,
+}
+
+/* 반씩 여러 번 줄이기: 한 번에 크게 줄일 때 생기는 깨짐을 막음 */
+function stepDown(img, tw, th) {
+  let cw = img.naturalWidth || img.width
+  let ch = img.naturalHeight || img.height
+  let src = img
+  let tmp = null
+  while (cw / 2 > tw && ch / 2 > th) {
+    cw = Math.round(cw / 2)
+    ch = Math.round(ch / 2)
+    const c = document.createElement('canvas')
+    c.width = cw
+    c.height = ch
+    const x = c.getContext('2d')
+    x.imageSmoothingEnabled = true
+    x.imageSmoothingQuality = 'high'
+    x.drawImage(src, 0, 0, cw, ch)
+    if (tmp) { tmp.width = 0; tmp.height = 0 }
+    src = tmp = c
+  }
+  const out = document.createElement('canvas')
+  out.width = tw
+  out.height = th
+  const ctx = out.getContext('2d')
+  ctx.imageSmoothingEnabled = true
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(src, 0, 0, tw, th)
+  if (tmp) { tmp.width = 0; tmp.height = 0 }
+  return out
+}
+
+/* Blob/File → 작은 그림 Blob (GIF이거나 이미 작으면 null) */
+export async function makeThumb(blob) {
+  if (!blob || blob.type === 'image/gif') return null
+  const { img, url } = await loadImage(blob)
+  try {
+    const w = img.naturalWidth
+    const h = img.naturalHeight
+    if (!w || !h) return null
+    const scale = Math.max(THUMB.coverW / w, THUMB.coverH / h)
+    if (scale >= 0.85) return null   // 거의 안 줄어들면 원본을 그대로 씀
+    const canvas = stepDown(img, Math.round(w * scale), Math.round(h * scale))
+    const type = (await canEncodeWebp()) ? 'image/webp' : 'image/jpeg'
+    const out = await toBlob(canvas, type, THUMB.quality)
+    canvas.width = 0
+    canvas.height = 0
+    return out
+  } finally {
+    URL.revokeObjectURL(url)
+  }
+}

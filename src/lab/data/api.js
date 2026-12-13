@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import * as client from '../../supabase.js'
+import { makeThumb } from './resize.js'
 
 /* supabase.js가 어떤 이름으로 내보내든 Supabase 연결을 찾아옴 */
 export const supabase =
@@ -31,6 +32,14 @@ export function imageUrl(path) {
   if (/^https?:\/\//.test(path)) return path
   return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl
 }
+
+/* 목록용 작은 그림 경로: 원본 경로에서 정해짐 (DB에 따로 안 적음)
+   visual/abc.webp → thumb/visual/abc.webp  ·  GIF·외부 주소는 없음(null) */
+export function thumbPath(path) {
+  if (!path || /^https?:\/\//.test(path) || /\.gif$/i.test(path)) return null
+  return `thumb/${path.replace(/\.[^./]+$/, '')}.webp`
+}
+export const thumbUrl = (path) => imageUrl(thumbPath(path))
 
 /* 대표 이미지 = 맨 앞 */
 export const coverPath = (post) => post?.images?.[0] ?? null
@@ -272,18 +281,57 @@ export async function uploadImage(file, section) {
     upsert: false,
   })
   if (error) throw error
+  // 작은 그림은 실패해도 글 저장은 계속 (목록이 원본으로 대신 보여 줌)
+  await uploadThumb(path, file).catch((e) => console.warn('[RF-01] thumb failed:', e))
   return path
 }
 
+/* 작은 그림 만들어 올리기 (같은 이름이 있으면 덮어씀). 만들 필요가 없으면 false */
+export async function uploadThumb(path, blob) {
+  const to = thumbPath(path)
+  if (!to) return false
+  const small = await makeThumb(blob)
+  if (!small) return false
+  const { error } = await supabase.storage.from(BUCKET).upload(to, small, {
+    contentType: small.type,
+    cacheControl: '31536000',
+    upsert: true,
+  })
+  if (error) throw error
+  return true
+}
+
+/* 이미 올린 그림들의 작은 그림을 한꺼번에 만들기 (관리 화면 버튼) */
+export async function buildThumbs(posts, onProgress) {
+  const paths = [...new Set(posts.flatMap((p) => p.images ?? []))].filter((p) => thumbPath(p))
+  let made = 0
+  let failed = 0
+  for (let i = 0; i < paths.length; i += 1) {
+    onProgress?.({ done: i, total: paths.length })
+    try {
+      const res = await fetch(imageUrl(paths[i]))
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      if (await uploadThumb(paths[i], await res.blob())) made += 1
+    } catch (e) {
+      failed += 1
+      console.warn('[RF-01] thumb failed:', paths[i], e)
+    }
+  }
+  onProgress?.({ done: paths.length, total: paths.length })
+  return { total: paths.length, made, failed }
+}
+
 export async function removeImages(paths) {
-  const list = (paths ?? []).filter((p) => p && !/^https?:\/\//.test(p))
+  const raw = (paths ?? []).filter((p) => p && !/^https?:\/\//.test(p))
+  const list = [...raw, ...raw.map(thumbPath).filter(Boolean)]
   if (!list.length) return 0
   const { data, error } = await supabase.storage.from(BUCKET).remove(list)
   if (error) {
     console.warn('[RF-01] image cleanup failed:', error)
     return 0
   }
-  return data?.length ?? 0
+  // 작은 그림은 세지 않음 (없던 것도 목록에 들어 있음)
+  return (data ?? []).filter((o) => !String(o.name ?? '').startsWith('thumb/')).length
 }
 
 /**

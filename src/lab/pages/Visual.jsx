@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { TLink } from '../Layout.jsx'
 import {
   fetchSection,
   imageUrl,
+  thumbUrl,
   coverPath,
   classifiedCode,
   pad2,
@@ -19,6 +20,23 @@ const FILTERS = [
 ]
 
 const specimenCode = (id) => `RF-01-V/${pad4(id)}`
+
+/* 마우스가 없는 기기: 카드가 화면 가운데 띠에 들어오면 색이 돌아옴 (visual.css .is-near) */
+const NO_HOVER = typeof window !== 'undefined' && window.matchMedia('(hover: none)').matches
+function useNearCenter() {
+  const ref = useRef(null)
+  const [near, setNear] = useState(false)
+  useEffect(() => {
+    const el = ref.current
+    if (!NO_HOVER || !el || !('IntersectionObserver' in window)) return
+    const io = new IntersectionObserver(([e]) => setNear(e.isIntersecting), {
+      rootMargin: '-35% 0px -35% 0px',
+    })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
+  return [ref, near]
+}
 
 /* '2025-06-12' 또는 ISO 시각 → 2025.06.12 */
 function fmtDate(v) {
@@ -42,13 +60,16 @@ function Corners() {
 /* ── 공개 표본 카드 ── */
 function Specimen({ post, index }) {
   const [loaded, setLoaded] = useState(false)
+  const [full, setFull] = useState(false)   // 작은 그림이 없어서 원본을 쓰는 중
+  const [nearRef, near] = useNearCenter()
   const cover = coverPath(post)
+  const src = full ? imageUrl(cover) : thumbUrl(cover) || imageUrl(cover)
   const n = post.images?.length ?? 0
   const classified = post.access === 'classified'
   const code = classified ? classifiedCode(post.id) : specimenCode(post.id)
 
   return (
-    <li className="rf-spc" style={{ '--i': Math.min(index, 12) }}>
+    <li ref={nearRef} className={`rf-spc${near ? ' is-near' : ''}`} style={{ '--i': Math.min(index, 12) }}>
       <TLink to={`/visual/${post.id}`} className="rf-spc__link">
         <div className={`rf-spc__frame${loaded ? ' is-loaded' : ''}`}>
           <div className="rf-spc__plate">
@@ -58,13 +79,17 @@ function Specimen({ post, index }) {
                   // 이미 캐시에 있던 이미지도 바로 나타나게
                   if (el && el.complete && el.naturalWidth) setLoaded(true)
                 }}
-                src={imageUrl(cover)}
+                src={src}
                 alt={post.title || code}
                 loading="lazy"
                 decoding="async"
                 draggable="false"
                 onLoad={() => setLoaded(true)}
-                onError={() => setLoaded(true)}
+                onError={() => {
+                  // 작은 그림이 아직 없으면 원본으로 한 번 더
+                  if (!full && src !== imageUrl(cover)) setFull(true)
+                  else setLoaded(true)
+                }}
               />
             )}
           </div>

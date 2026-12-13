@@ -586,3 +586,17 @@
     margin-left: 0;
   }
 }
+/* 작은 그림 다시 만들기 (Visual 목록) */
+.rf-recs__thumbs {
+  padding: 6px 10px;
+  border: 1px solid var(--ink-20);
+  color: var(--ink-60);
+  transition: border-color 250ms var(--ease-out), color 250ms var(--ease-out);
+}
+.rf-recs__thumbs:hover:not(:disabled) {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+.rf-recs__thumbs:disabled {
+  cursor: progress;
+}

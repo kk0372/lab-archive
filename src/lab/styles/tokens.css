@@ -70,6 +70,7 @@
   --glass-blur: 24px;                        /* 뒤가 흐려지는 정도 */
   --glass-radius: 10px;
   --sample-on: #4C6B61;                      /* 선택된 샘플 칸 (잉크 초록을 옅게 한 색) */
+  --specimen-tint: #C3CFC9;                  /* Visual 그림 덮개 (회녹색, 마우스 올리면 걷힘) */
   --panel-w: clamp(340px, 30vw, 460px);      /* 오른쪽 패널 폭 */
   --panel-gap: calc(var(--hud-inset, 20px) + 18px); /* 패널 바깥 여백 */
 

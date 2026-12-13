@@ -7,6 +7,7 @@ import {
   unlockClassified,
   savedCode,
   imageUrl,
+  thumbUrl,
   classifiedCode,
   fmtDateTime,
   pad2,
@@ -213,7 +214,17 @@ function Viewer({ post, code }) {
                 aria-label={`Plate ${pad2(k + 1)}`}
                 aria-current={k === i ? 'true' : undefined}
               >
-                <img src={imageUrl(p)} alt="" loading="lazy" draggable="false" />
+                <img
+                  src={thumbUrl(p) || imageUrl(p)}
+                  alt=""
+                  loading="lazy"
+                  draggable="false"
+                  onError={(e) => {
+                    // 작은 그림이 아직 없으면 원본으로
+                    const full = imageUrl(p)
+                    if (e.currentTarget.src !== full) e.currentTarget.src = full
+                  }}
+                />
                 <span>{pad2(k + 1)}</span>
               </button>
             </li>
