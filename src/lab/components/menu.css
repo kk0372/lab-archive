@@ -7,11 +7,6 @@
   --bar-top: calc(var(--hud-inset) + var(--hud-ruler) + var(--sp-4));
 }
 
-/* 메뉴 바가 히어로 상단 라벨 자리를 대신함 (공간은 그대로 유지) */
-.rf-hero__top {
-  visibility: hidden;
-}
-
 html.rf-menu-open,
 html.rf-menu-open body {
   overflow: hidden;

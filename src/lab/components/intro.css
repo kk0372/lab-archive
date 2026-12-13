@@ -12,9 +12,6 @@ html.rf-intro-active,
 html.rf-intro-active body {
   overflow: hidden;
 }
-html.rf-intro-active .rf-hero * {
-  animation-play-state: paused !important;
-}
 
 /* ── 전체 판 ── */
 .rf-intro {

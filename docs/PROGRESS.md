@@ -45,18 +45,18 @@ src/supabase.js                 Supabase 연결 (기존 파일)
 src/lab/
 ├─ AppRoutes.jsx                라우트 정의 (Placeholder 임시 페이지 포함)
 ├─ Layout.jsx / layout.css      공통 틀: HUD·커서·메뉴 유지, 페이지 전환 막, PAGES 목록, TLink, useGo
-├─ LabPreview.jsx               메인(/): Intro + HeroTitle + ArchiveIntro + Index 목록
+├─ LabPreview.jsx               메인(/): Intro + 빈 관찰 화면 자리 (접시·패널은 Layout의 ObsShell)
 ├─ styles/tokens.css            디자인 토큰
 ├─ styles/global.css            리셋·노이즈·공용 클래스(rf-label, rf-spec 등), scrollbar-gutter
 ├─ components/
 │  ├─ Cursor.jsx / cursor.css   점·원 커서 + 이비의 빛
 │  ├─ HudFrame.jsx / hud.css    프레임·눈금자·상태값·아래 흐림 띠, OBS 번호
-│  ├─ HeroTitle.jsx / hero.css  히어로, 타이틀 폭 맞춤
-│  ├─ LiquidFrame.jsx / liquid.css  WebGL 액체(굴절·이비 방울·커서 반응)
-│  ├─ FocusText.jsx             스크롤 초점 텍스트 (폰은 blur 없음)
-│  ├─ ArchiveIntro.jsx / archive.css  (THE ARCHIVE) 섹션
+│  ├─ ObsShell.jsx              관찰 화면 + 패널 + 상태 칩 (관리 화면 빼고 모든 페이지)
+│  ├─ DishLiquid.jsx            WebGL 접시 액체(둥근 벽·격자 굴절·이비 방울·커서 반응·hover 판정)
+│  ├─ ObsPanel.jsx / observation.css  유리 패널 (폰: 아래 시트)
+│  ├─ StatusChip.jsx            hover 상태 칩 (data/status.js)
 │  ├─ Intro.jsx / intro.css     인트로
-│  ├─ Menu.jsx / menu.css       위쪽 바 + 전체화면 INDEX (글 개수 표시)
+│  ├─ Menu.jsx / menu.css       위쪽 바 + 전체화면 INDEX (관찰 틀에서는 INDEX 버튼 숨김, 관리 화면용)
 │  └─ ImageField.jsx            이미지 칸 (넣기·빼기·순서·대표·자동 축소)  ⚠️ 0번 규칙
 ├─ data/
 │  ├─ api.js                    DB/Storage 공용 함수 (아래 6번)
@@ -142,7 +142,7 @@ api.js 주요 함수: `fetchStubs, fetchPosts, fetchSection, fetchPost, unlockCl
     - ⚠️ 리디자인 때 준비할 것: 상태 문구를 컴포넌트에 직접 쓰지 말고 **작은 상태 표(데이터) 하나**에서 읽게 만들 것. 그래야 2-7에서는 표에 드문 경우만 추가하면 됨
     - 디자인 참고: Figma `RAINFROG_01 — Redesign` 파일의 `v2 State — Hover S-01` 프레임
 - 🔄 **리디자인 (branch `redesign`, 2026-12-12 시작)**: 관찰 화면(전체) + 오른쪽 유리 패널. 제미니 작업은 `git stash`의 `gemini-redesign`에 보관
-  - 단계: ✅ STEP 1 뼈대(`ObsPanel.jsx`, `observation.css`) · ✅ STEP 2 HUD 재배치(`html.rf-shell`, REC·×40·축척·DAY) · ✅ STEP 3 접시 액체 (3-A 둥근 벽·바닥 격자 `DishLiquid.jsx` · 3-B 낮은 액체 질감·느린 속도·접시 크기에 맞는 격자) · ✅ STEP 4 hover 상태값 (상태 표 `data/status.js`, 칩 `StatusChip.jsx`, 판정은 `DishLiquid.jsx`의 liquidAt) · 🔄 STEP 5 모든 페이지 틀 (✅ 5-A 공통 틀 `ObsShell.jsx`를 Layout으로, 관리 화면 제외 · ✅ 5-B 페이지가 패널 뺀 폭 기준으로 배치 (`@container rf-page`, 글자 크기 `cqi`) · ✅ 5-C 초점 흐림 전환 (`html.rf-focus-cover/reveal`, layout.css. 관리 화면이 끼면 예전 막 덮기) · ✅ 5-D Visual 정리: 회녹색 덮개(`--specimen-tint`, 폰은 화면 가운데 카드만 색) · 목록용 작은 그림 `thumb/<원본 경로>.webp` (올릴 때 자동, 기존 그림은 관리 화면 Visual 목록의 `Rebuild thumbnails` 버튼. 없으면 원본으로 대신 보임)) · 🔄 STEP 6 폰·정리 (✅ 6-A 낮은 창: 이름·상태값 칸은 고정, 샘플 목록만 줄어들고 그래도 모자라면 목록 안에서 스크롤 · ✅ 6-B 폰 시트 패널 (≤820px: 패널이 아래 시트, 접힘=이름 줄·펼침=목차+상태값, 모든 페이지. 위쪽 Index 버튼은 관찰 틀에서 숨김. HUD 아래 상태값은 시트 위로 올림) · ✅ 6-C 인트로 (네모 용기 → 진짜 접시 자리·크기의 둥근 접시, 테두리는 12시부터 한 바퀴. 걷힐 때: 글자·숫자는 가까운 모서리로 밀려나며 사라지고, 배경이 걷힌 뒤 접시는 제자리에서 천천히 흐려지며 진짜 접시로 이어짐. 패널은 옆/아래에서 들어옴. 그동안 아래 메인 화면은 흐렸다가 초점이 맞음(`html.rf-intro-focus`). 인트로 중에는 액체 상태 판정 안 함. PACE 1, 그리드 약 0.75초, 방울 착지 1720ms = 100% (시간을 옮길 때는 Intro.jsx `T`·`STATUS`와 intro.css를 함께, Intro.jsx 주석 참고)) · ⬜ 6-D 안 쓰는 파일 정리) · ⬜ STEP 7 Research logs 통합 · ⬜ 나중: 학회 홈페이지
+  - 단계: ✅ STEP 1 뼈대(`ObsPanel.jsx`, `observation.css`) · ✅ STEP 2 HUD 재배치(`html.rf-shell`, REC·×40·축척·DAY) · ✅ STEP 3 접시 액체 (3-A 둥근 벽·바닥 격자 `DishLiquid.jsx` · 3-B 낮은 액체 질감·느린 속도·접시 크기에 맞는 격자) · ✅ STEP 4 hover 상태값 (상태 표 `data/status.js`, 칩 `StatusChip.jsx`, 판정은 `DishLiquid.jsx`의 liquidAt) · 🔄 STEP 5 모든 페이지 틀 (✅ 5-A 공통 틀 `ObsShell.jsx`를 Layout으로, 관리 화면 제외 · ✅ 5-B 페이지가 패널 뺀 폭 기준으로 배치 (`@container rf-page`, 글자 크기 `cqi`) · ✅ 5-C 초점 흐림 전환 (`html.rf-focus-cover/reveal`, layout.css. 관리 화면이 끼면 예전 막 덮기) · ✅ 5-D Visual 정리: 회녹색 덮개(`--specimen-tint`, 폰은 화면 가운데 카드만 색) · 목록용 작은 그림 `thumb/<원본 경로>.webp` (올릴 때 자동, 기존 그림은 관리 화면 Visual 목록의 `Rebuild thumbnails` 버튼. 없으면 원본으로 대신 보임)) · ✅ STEP 6 폰·정리 (✅ 6-A 낮은 창: 이름·상태값 칸은 고정, 샘플 목록만 줄어들고 그래도 모자라면 목록 안에서 스크롤 · ✅ 6-B 폰 시트 패널 (≤820px: 패널이 아래 시트, 접힘=이름 줄·펼침=목차+상태값, 모든 페이지. 위쪽 Index 버튼은 관찰 틀에서 숨김. HUD 아래 상태값은 시트 위로 올림) · ✅ 6-C 인트로 (네모 용기 → 진짜 접시 자리·크기의 둥근 접시, 테두리는 12시부터 한 바퀴. 걷힐 때: 글자·숫자는 가까운 모서리로 밀려나며 사라지고, 배경이 걷힌 뒤 접시는 제자리에서 천천히 흐려지며 진짜 접시로 이어짐. 패널은 옆/아래에서 들어옴. 그동안 아래 메인 화면은 흐렸다가 초점이 맞음(`html.rf-intro-focus`). 인트로 중에는 액체 상태 판정 안 함. PACE 1, 그리드 약 0.75초, 방울 착지 1720ms = 100% (시간을 옮길 때는 Intro.jsx `T`·`STATUS`와 intro.css를 함께, Intro.jsx 주석 참고)) · ✅ 6-D 안 쓰는 파일 정리: 옛 히어로(HeroTitle·LiquidFrame·ArchiveIntro·FocusText와 css), 옛 사이트 App.jsx·App.css·index.css 삭제. `lucide-react`는 이제 안 쓰지만 package.json에 남아 있음) · ⬜ STEP 7 Research logs 통합 · ⬜ 나중: 학회 홈페이지
     - STEP 7 Research logs 통합 (2026-12-13 결정, 시작 전에 남은 결정을 한 번 더 물어볼 것)
       - DAY 기록이 축. 기록마다 `[글 로그]` `[메모]` 첨부 버튼 → 누르면 열림. 목록 위 필터에 `글 로그만 · 메모만`. 날과 상관없는 메모는 날짜만 있는 빈 기록에 붙임
       - 잠금: 글마다 다른 비밀번호, 공통 코드로는 안 열림 (서버 RPC 확인, `unlock_classified`와 같은 방식). 힌트는 선택 칸(비우면 안 보임). 제목 보임/검은 줄은 글마다 선택
