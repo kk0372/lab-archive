@@ -25,13 +25,14 @@ export const SUBJECTS = {
     hanja: '徐睿溫',
     latin: 'Seo Ye-on',
     kind: 'Self-record',
+    kindKo: '자기 기록',
     recorder: 'S-01',
     observed: 'S-01',
 
     sections: [
       {
         no: '01',
-        title: 'Identification',
+        title: '기본 정보',
         lines: [
           { k: '성명', v: '서예온 (徐睿溫)' },
           { k: '피험자 번호', v: 'S-01' },
@@ -44,9 +45,9 @@ export const SUBJECTS = {
       },
       {
         no: '02',
-        title: 'Physical',
+        title: '신체',
         lines: [
-          { v: '신장 184cm. 체지방률 낮음. 근육량 표준 이상.' },
+          { v: '신장 184cm. 체지방률 낮음. 건강 이상 없음.' },
           { v: '모발 흑색. 홍채 녹색.' },
           { k: '시력 교정', v: '박막 티타늄 안경. 화면 열람 시에만 착용.' },
           { k: '복장', v: '백색 셔츠, 슬랙스. 변동 없음.' },
@@ -55,7 +56,7 @@ export const SUBJECTS = {
       },
       {
         no: '03',
-        title: 'Environment',
+        title: '작동 조건',
         lines: [
           { k: '선호', v: '실내 온도 23.0°C 항온 / 고정된 일과 / 청결, 소독제 냄새 / 관찰.' },
           { k: '기피', v: '감정의 과잉 표출 / 예측되지 않은 자극 / 외부 간섭.' },
@@ -64,7 +65,7 @@ export const SUBJECTS = {
       },
       {
         no: '04',
-        title: 'Early environment',
+        title: '성장 환경',
         lines: [
           { k: '성장 환경', v: '[[20]]' },
           { lock: 's01-04-guardian', len: 11 },
@@ -78,7 +79,7 @@ export const SUBJECTS = {
       },
       {
         no: '05',
-        title: 'Current protocol',
+        title: '현재 조치',
         lines: [
           { k: '대상', v: 'S-02 (백이비 / Evie Sinclair)' },
           { k: '최초 접촉', v: '중학교 재학 중, 강우 시. 사유: 감기는 불필요한 마찰을 만든다.' },
@@ -93,7 +94,7 @@ export const SUBJECTS = {
       },
       {
         no: '06',
-        title: 'Self-assessment',
+        title: '자기 평가',
         lines: [
           { k: '정서 상태', v: '안정.' },
           { k: '판단 능력', v: '이상 소견 없음.' },
@@ -120,13 +121,14 @@ export const SUBJECTS = {
     hanja: null,
     latin: 'Evie Sinclair',
     kind: 'Observation record',
+    kindKo: '관찰 기록',
     recorder: 'S-01',
     observed: 'S-02',
 
     sections: [
       {
         no: '01',
-        title: 'Identification',
+        title: '기본 정보',
         lines: [
           { k: '성명', v: '백이비 / Evie Sinclair' },
           { k: '피험자 번호', v: 'S-02' },
@@ -140,7 +142,7 @@ export const SUBJECTS = {
       },
       {
         no: '02',
-        title: 'Behavioral baseline',
+        title: '행동 기준선',
         lines: [
           { k: '보행', v: '보폭이 짧아 이동 빈도가 높음. 실내를 자주 순회함. 발소리 거의 없음.' },
           { k: '표정 변화', v: '거의 없음.', lens: '그래도 구분할 수 있다.' },
@@ -160,7 +162,7 @@ export const SUBJECTS = {
       },
       {
         no: '03',
-        title: 'Response to observer',
+        title: '관찰자에 대한 반응',
         lines: [
           { k: '타인에 대한 태도', v: '순응. 결과에 무관심.' },
           {
@@ -179,7 +181,7 @@ export const SUBJECTS = {
       },
       {
         no: '04',
-        title: 'Specimens received',
+        title: '수령 표본',
         lines: [
           { k: '개구리', v: '중학교 재학 중 반복 제공. 생체 상태 양호. 관찰 후 방생.' },
           { k: '네잎클로버', v: '1회 제공.' },
@@ -189,7 +191,7 @@ export const SUBJECTS = {
       },
       {
         no: '05',
-        title: 'Separation period',
+        title: '분리 기간',
         lines: [
           { k: '기간', v: '2016.02 — 2024.10. 거주지: 런던.' },
           { k: '학적', v: '확인 완료. 교우 관계: 소수.' },
@@ -200,7 +202,7 @@ export const SUBJECTS = {
       },
       {
         no: '06',
-        title: 'Assessment',
+        title: '평가',
         lines: [
           { k: '적응 상태', v: '양호. 탈출 시도 0회.' },
           { k: '현관 앞 정지 행동', v: '확인 행동으로 분류. 위험도 낮음.' },

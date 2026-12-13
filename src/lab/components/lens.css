@@ -36,6 +36,8 @@
 
 /* 겉 문장 / 숨은 문장: 렌즈가 가까이 오면 원 모양으로 바꿔 보여줌 */
 .rf-sub__layers {
+  /* 조절 손잡이: 렌즈 가장자리에서 겉 문장 ↔ 숨은 문장이 섞이는 폭 */
+  --lens-feather: 18px;
   --r: 0px;
   --mx: -999px;
   --my: -999px;
@@ -44,14 +46,14 @@
 /* 원 안: 겉 문장 지우기 */
 .rf-sub__layers.is-lensed .rf-sub__face {
   -webkit-mask-image: radial-gradient(
-    circle var(--r) at var(--mx) var(--my),
-    transparent calc(100% - 10px),
-    #000 100%
+    circle at var(--mx) var(--my),
+    transparent calc(var(--r) - var(--lens-feather) * 0.6),
+    #000 calc(var(--r) + var(--lens-feather) * 0.4)
   );
   mask-image: radial-gradient(
-    circle var(--r) at var(--mx) var(--my),
-    transparent calc(100% - 10px),
-    #000 100%
+    circle at var(--mx) var(--my),
+    transparent calc(var(--r) - var(--lens-feather) * 0.6),
+    #000 calc(var(--r) + var(--lens-feather) * 0.4)
   );
 }
 
@@ -59,14 +61,14 @@
 .rf-sub__layers.is-lensed .rf-sub__under {
   visibility: visible;
   -webkit-mask-image: radial-gradient(
-    circle var(--r) at var(--mx) var(--my),
-    #000 calc(100% - 10px),
-    transparent 100%
+    circle at var(--mx) var(--my),
+    #000 calc(var(--r) - var(--lens-feather) * 0.6),
+    transparent calc(var(--r) + var(--lens-feather) * 0.4)
   );
   mask-image: radial-gradient(
-    circle var(--r) at var(--mx) var(--my),
-    #000 calc(100% - 10px),
-    transparent 100%
+    circle at var(--mx) var(--my),
+    #000 calc(var(--r) - var(--lens-feather) * 0.6),
+    transparent calc(var(--r) + var(--lens-feather) * 0.4)
   );
 }
 
@@ -94,6 +96,10 @@
   display: none;
 }
 @media (hover: none) {
+  /* 폰: 화면이 촘촘해서 경계가 더 딱딱해 보임 → 더 넓게 섞음 */
+  .rf-sub__layers {
+    --lens-feather: 30px;
+  }
   .rf-sub__hint-pc {
     display: none;
   }

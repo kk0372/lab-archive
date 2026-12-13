@@ -1,14 +1,26 @@
 /* ==========================================================
-   RF-01 / SUBJECT 프로필
+   RF-01 / SUBJECT 프로필 — 노션식 문서 한 장 (2026-12-14 재작성)
+   큰 제목 아래, 가운데 한 줄:
+   사진+이름 → 속성표 → 렌즈 안내 → 목차 → 섹션(라벨 | 값 표) → 서명 → 열람 칸
+   예온이 쓴 값 = 명조 (INTERACTION과 같은 규칙), 라벨·속성 = 고딕
+   ⚠️ .rf-sub__line / .rf-sub__layers / .rf-sub__under 는 렌즈(Lens.jsx)가 찾는 이름
    ========================================================== */
 
 .rf-sub {
+  --sub-serif: 'Noto Serif KR', 'Apple Myungjo', serif;
+  --sub-k: 9.5rem;   /* 라벨 칸 폭 */
+  /* 조절 손잡이: 06 마지막 흐린 줄 (언제 뜨는지는 SubjectProfile.jsx FAINT_AT) */
+  --faint-dur: 1400ms;    /* 떠오르는 시간 */
+  --faint-delay: 250ms;   /* 화면에 들어오고 기다리는 시간 */
+  --faint-alpha: 0.42;    /* 다 떠올랐을 때 진하기 */
+  -webkit-font-smoothing: auto;
+  -moz-osx-font-smoothing: auto;
   min-height: 100vh;
   min-height: 100svh;
   padding:
     calc(var(--bar-top) + 40px)
     var(--gutter)
-    calc(var(--hud-veil-height) + var(--sp-5));
+    calc(var(--hud-veil-height) + var(--sp-7));
 }
 
 .rf-sub__top {
@@ -20,100 +32,25 @@
   font-size: clamp(2.75rem, 10cqi, 8rem);
   margin-top: var(--sp-5);
 }
-.rf-sub__name {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 6px var(--sp-3);
-  margin-top: var(--sp-3);
-}
-.rf-sub__name b {
-  font-size: clamp(1.25rem, 2cqi, 1.625rem);
-  font-weight: 600;
-  letter-spacing: -0.02em;
-}
-.rf-sub__hanja {
-  font-size: clamp(1rem, 1.6cqi, 1.25rem);
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  color: var(--ink-60);
+
+/* 가운데로 모은 문서 */
+.rf-sub__sheet {
+  max-width: 760px;
+  margin: var(--sp-7) auto 0;
 }
 
-.rf-sub__bar {
+/* ── 머리: 사진 + 이름 ── */
+.rf-sub__head {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: var(--sp-2) var(--sp-5);
-  margin-top: var(--sp-6);
-  padding-block: var(--sp-3);
-  border-top: var(--line);
-  border-bottom: var(--line);
-}
-.rf-sub__barend {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: var(--sp-2) var(--sp-4);
-}
-.rf-sub__req {
-  padding: 0;
-  color: var(--ink);
-  border-bottom: 1px solid var(--ink-20);
-  transition: border-color var(--dur-fast) linear;
-}
-.rf-sub__req:hover {
-  border-bottom-color: var(--ink);
-}
-
-/* ──────────────────────────────────────────────
-   배치: 프로필 칸 | 여백 | 기록(가운데, 최대 36rem) | 여백
-   ────────────────────────────────────────────── */
-.rf-sub__grid {
-  display: grid;
-  grid-template-columns: clamp(240px, 28cqi, 300px) minmax(0, 1fr);
-  margin-top: var(--sp-6);
-}
-
-/* 왼쪽 칸: 따라오고, 화면보다 길면 칸 안에서 스크롤 */
-.rf-sub__side {
-  position: sticky;
-  top: calc(var(--bar-top) + 56px);
-  align-self: start;
-  max-height: calc(100svh - var(--bar-top) - 56px - var(--hud-veil-height) - 16px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  display: flex;
-  flex-direction: column;
+  align-items: flex-end;
   gap: var(--sp-4);
-  min-width: 0;
-  padding-right: 4px;   /* 스크롤바가 생겨도 내용에 붙지 않게 */
+  padding-bottom: var(--sp-4);
+  border-bottom: 1px solid var(--ink);
 }
-
-/* 기록 칸: 양옆 같은 여백 + 가운데 정렬 */
-.rf-sub__main {
-  min-width: 0;
-  padding-inline: clamp(var(--sp-7), 6cqi, 7rem);
-}
-.rf-sub__main > * {
-  max-width: 42rem;
-  margin-left: auto;
-  margin-right: auto;
-}
-
-/* 창이 아주 낮을 때만 왼쪽 칸이 따라오지 않음 */
-@media (max-height: 560px) {
-  .rf-sub__side {
-    position: static;
-    max-height: none;
-    overflow: visible;
-  }
-}
-
-/* ── 사진 칸 ── */
 .rf-sub__photo {
+  flex: none;
   margin: 0;
-  width: min(100%, 220px, 28svh);
+  width: 132px;
 }
 .rf-sub__plate {
   position: relative;
@@ -136,11 +73,7 @@
 }
 .rf-sub__plate.is-empty {
   background:
-    repeating-linear-gradient(
-      -45deg,
-      rgba(var(--ink-rgb), 0.08) 0 1px,
-      transparent 1px 9px
-    ),
+    repeating-linear-gradient(-45deg, rgba(var(--ink-rgb), 0.08) 0 1px, transparent 1px 9px),
     var(--paper-deep);
 }
 .rf-sub__nophoto {
@@ -148,32 +81,14 @@
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
-  padding: 8px 10px;
-  border: 1px solid var(--ink-40);
-  background: var(--paper);
-  font-family: var(--font-mono);
-  font-size: 0.5625rem;
-  letter-spacing: 0.12em;
-  line-height: 1.6;
-  text-transform: uppercase;
-  text-align: center;
+  font-size: var(--fs-small);
   white-space: nowrap;
   color: var(--ink-60);
 }
-.rf-sub__ptag {
-  position: absolute;
-  left: 6px;
-  top: 6px;
-  padding: 2px 5px;
-  background: rgba(238, 241, 238, 0.9);
-  font-family: var(--font-mono);
-  font-size: 0.5625rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--ink);
-}
 .rf-sub__cap {
-  margin-top: 8px;
+  margin-top: 6px;
+  font-size: 0.6875rem;
+  color: var(--ink-60);
 }
 
 /* 모서리 + */
@@ -196,93 +111,184 @@
 .rf-sub__c--bl { bottom: -6px; left: -6px; }
 .rf-sub__c--br { bottom: -6px; right: -6px; }
 
-/* 왼쪽 표: 촘촘하게 */
-.rf-sub__side .rf-spec li {
-  padding-block: 9px;
+.rf-sub__who {
+  min-width: 0;
+  padding-bottom: 22px;   /* 사진 캡션 높이만큼: 이름 아랫선을 사진 아랫선에 맞춤 */
+}
+.rf-sub__kind {
+  font-size: var(--fs-small);
+  color: var(--ink-60);
+}
+.rf-sub__name {
+  margin-top: 4px;
+  font-family: var(--sub-serif);
+  font-size: clamp(2rem, 4.6cqi, 2.75rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+.rf-sub__alt {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--sp-3);
+  margin-top: 4px;
+  font-size: 0.9375rem;
+  color: var(--ink-60);
 }
 
-/* 섹션 바로가기 */
-.rf-sub__index {
-  display: flex;
-  flex-direction: column;
-  border-top: var(--line);
-}
-.rf-sub__index button {
-  display: flex;
-  gap: 10px;
-  padding: 7px 0;
+/* ── 속성표 ── */
+.rf-sub__props {
+  padding: var(--sp-3) 0;
   border-bottom: var(--line);
-  text-align: left;
-  transition: color var(--dur-fast) linear;
 }
-.rf-sub__index button:hover {
+.rf-sub__props > div {
+  display: grid;
+  grid-template-columns: var(--sub-k) minmax(0, 1fr);
+  gap: var(--sp-3);
+  padding: 6px 0;
+}
+.rf-sub__props dt {
+  font-size: 0.875rem;
+  color: var(--ink-60);
+}
+.rf-sub__props dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px var(--sp-3);
+  font-size: 0.9375rem;
   color: var(--ink);
+}
+.rf-sub__chip {
+  padding: 1px 8px;
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+  background: var(--ink-10);
+}
+.rf-sub__chip--evie {
+  background: rgba(var(--evie-rgb), 0.45);
+}
+.rf-sub__chipnote {
+  font-size: 0.875rem;
+  color: var(--ink-60);
+}
+.rf-sub__req {
+  padding: 0;
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--ink);
+  border-bottom: 1px solid var(--ink-40);
+  cursor: pointer;
+  transition: border-color var(--dur-fast) linear;
+}
+.rf-sub__req:hover {
+  border-bottom-color: var(--ink);
+}
+
+/* 렌즈 안내 칸 (노션 콜아웃). lens.css의 .rf-sub__hint(흐린 색)보다 앞서게 두 클래스로 */
+.rf-sub__callout.rf-sub__hint {
+  margin-top: var(--sp-4);
+  padding: 12px 16px;
+  border-radius: 4px;
+  background: var(--ink-10);
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--ink-80);
+}
+
+/* 목차 */
+.rf-sub__toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px var(--sp-4);
+  margin-top: var(--sp-4);
+}
+.rf-sub__toc button {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 0;
+  font-size: 0.9375rem;
+  color: var(--ink-80);
+  cursor: pointer;
+  border-bottom: 1px solid transparent;
+  transition: color var(--dur-fast) linear, border-color var(--dur-fast) linear;
+}
+.rf-sub__toc button .rf-mono {
+  font-size: 0.75rem;
+  color: var(--ink-40);
+}
+.rf-sub__toc button:hover {
+  color: var(--ink);
+  border-bottom-color: var(--ink-40);
 }
 
 /* ── 섹션 ── */
 .rf-sub__sec {
-  margin-bottom: var(--sp-7);
+  margin-top: var(--sp-6);
   scroll-margin-top: calc(var(--bar-top) + 64px);
 }
 .rf-sub__sechead {
   display: flex;
   align-items: baseline;
   gap: var(--sp-3);
-  padding-bottom: var(--sp-3);
-}
-.rf-sub__sechead b {
-  font-family: var(--font-display);
-  font-size: clamp(2rem, 3.4cqi, 2.75rem);
-  font-stretch: var(--display-stretch);
-  font-weight: var(--display-weight);
-  letter-spacing: -0.02em;
-  line-height: 0.9;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--ink-40);
+  font-family: var(--sub-serif);
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1.3;
   color: var(--ink);
 }
-.rf-sub__lines {
-  border-top: var(--line);
+.rf-sub__sechead .rf-mono {
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--ink-60);
 }
 
 /* ── 줄 하나: 라벨 | 값 ── */
 .rf-sub__line {
+  position: relative;
   display: grid;
-  grid-template-columns: clamp(8rem, 28%, 11rem) minmax(0, 1fr);
+  grid-template-columns: var(--sub-k) minmax(0, 1fr);
   align-items: baseline;
-  gap: var(--sp-4);
-  padding-block: 18px;
+  gap: var(--sp-3);
+  padding-block: 11px;
   border-bottom: var(--line);
 }
 .rf-sub__line--nok .rf-sub__v {
   grid-column: 1 / -1;
 }
 
-/* 라벨: 한글이 또렷하게 나오도록 Pretendard */
 .rf-sub__k {
   font-family: var(--font-sans);
   font-size: 0.875rem;
-  font-weight: 500;
-  letter-spacing: -0.005em;
   line-height: 1.6;
   color: var(--ink-60);
+  word-break: keep-all;
 }
 
-/* 값 */
+/* 값: 예온의 글 = 명조 */
 .rf-sub__v {
+  font-family: var(--sub-serif);
   font-size: 1.0625rem;
   font-weight: 500;
-  line-height: 1.7;
-  letter-spacing: -0.015em;
+  line-height: 1.75;
+  letter-spacing: -0.01em;
   word-break: keep-all;
   overflow-wrap: anywhere;
   color: var(--ink);
 }
 
-/* 코드 표시(R-01, SEALED)는 숫자 글꼴 유지 */
+/* 코드 표시(R-01, SEALED) */
 .rf-sub__rtag,
 .rf-sub__stag {
   font-family: var(--font-mono);
   font-size: 0.6875rem;
-  font-weight: 400;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--ink-40);
@@ -300,15 +306,10 @@
   user-select: none;
   -webkit-user-select: none;
 }
-
 /* 열 수 있는 줄 (R-01~): 아주 옅은 사선 */
 .rf-redact--restricted {
   background:
-    repeating-linear-gradient(
-      -45deg,
-      rgba(238, 241, 238, 0.18) 0 1px,
-      transparent 1px 6px
-    ),
+    repeating-linear-gradient(-45deg, rgba(238, 241, 238, 0.18) 0 1px, transparent 1px 6px),
     var(--ink);
 }
 
@@ -316,6 +317,7 @@
 .rf-sub__line--lock.is-open {
   box-shadow: inset 2px 0 0 rgb(var(--evie-rgb));
   padding-left: 14px;
+  margin-left: -14px;   /* 초록 선은 바깥 여백에 → 값 시작선은 다른 줄과 같게 */
 }
 .rf-sub__line--lock.is-open .rf-sub__rtag {
   color: var(--ink);
@@ -324,7 +326,6 @@
   position: relative;
   display: block;
 }
-
 /* 걷히는 덮개 */
 .rf-sub__lid {
   position: absolute;
@@ -349,25 +350,74 @@
   margin-top: var(--sp-6);
   border-bottom: 0;
   opacity: 0;
-  transition: opacity 2400ms ease 900ms;
+  transition: opacity var(--faint-dur) ease var(--faint-delay);
 }
 .rf-sub__line.is-faint.is-seen {
-  opacity: 0.38;
+  opacity: var(--faint-alpha);
 }
 .rf-sub__line.is-faint .rf-sub__v {
   font-size: 0.875rem;
 }
 
+/* 정정: 예온이 쓰고 지운 말 */
+.rf-sub__v del {
+  margin-right: 0.35em;
+  color: var(--ink-40);
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+  text-decoration-color: var(--ink-60);
+}
+
+/* 렌즈 문장이 있는 줄: 줄 바깥 오른쪽에 옅은 ◌ (찾으면 ●, lens.css) */
+.rf-sub__mark {
+  position: absolute;
+  right: -1.25rem;
+  top: 50%;
+  transform: translateY(-50%);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1;
+  color: var(--ink-40);
+  pointer-events: none;
+}
+/* 안내 칸 안의 ◌: 글자는 폰에서 거의 안 보여서 점선 동그라미를 그림 (안내 칸에서만 또렷하게) */
+.rf-sub__ring {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-right: 2px;
+  vertical-align: -0.05em;
+  border: 1.5px dashed var(--ink-80);
+  border-radius: 50%;
+}
+/* 겉 문장과 렌즈 문장을 같은 자리에 겹침 */
+.rf-sub__layers {
+  display: grid;
+}
+.rf-sub__face,
+.rf-sub__under {
+  grid-area: 1 / 1;
+}
+.rf-sub__under {
+  visibility: hidden;
+}
+
 /* ── 서명 ── */
 .rf-sub__sign {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding-top: var(--sp-4);
-  border-top: var(--line);
+  margin-top: var(--sp-6);
+  font-family: var(--sub-serif);
+  font-size: 0.9375rem;
+  line-height: 1.8;
+  color: var(--ink-80);
+  text-align: right;
 }
 
 /* ── 열람 칸 ── */
+.rf-sub__accesshead {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--ink);
+}
 .rf-sub__access {
   margin-top: var(--sp-7);
   padding-top: var(--sp-5);
@@ -384,6 +434,54 @@
   color: var(--ink-60);
 }
 
+.rf-sub__toc button:focus-visible,
+.rf-sub__req:focus-visible {
+  outline: 1px solid var(--ink);
+  outline-offset: 3px;
+}
+
+/* ── 폰 ── */
+@container rf-page (max-width: 600px) {
+  .rf-sub {
+    --sub-k: 6.5rem;
+  }
+  .rf-sub__top > :last-child {
+    display: none;
+  }
+  .rf-sub__sheet {
+    margin-top: var(--sp-6);
+  }
+  .rf-sub__photo {
+    width: 96px;
+  }
+  .rf-sub__head {
+    gap: var(--sp-3);
+  }
+  /* 줄: 라벨 위, 값 아래 */
+  .rf-sub__line {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+    padding-block: 12px;
+  }
+  .rf-sub__k {
+    font-size: 0.8125rem;
+  }
+  .rf-sub__v {
+    font-size: 1rem;
+  }
+  .rf-sub__line.has-lens {
+    padding-right: 1.25rem;
+  }
+  .rf-sub__line .rf-sub__mark {
+    right: 0;
+    top: 14px;
+    transform: none;
+  }
+  .rf-sub__sechead {
+    font-size: 1.25rem;
+  }
+}
+
 /* 모션 줄이기 */
 @media (prefers-reduced-motion: reduce) {
   .rf-sub__lid {
@@ -395,188 +493,5 @@
   }
   .rf-sub__line.is-faint {
     transition: none;
-  }
-}
-
-/* ── 태블릿: 위아래로 쌓고, 사진 | 표를 나란히 ── */
-@container rf-page (max-width: 900px) {
-  .rf-sub__grid {
-    grid-template-columns: minmax(0, 1fr);
-    row-gap: var(--sp-6);
-  }
-  .rf-sub__side {
-    position: static;
-    max-height: none;
-    overflow: visible;
-    padding-right: 0;
-    display: grid;
-    grid-template-columns: 170px minmax(0, 1fr);
-    align-items: start;
-    gap: var(--sp-5);
-  }
-  .rf-sub__photo {
-    width: 100%;
-  }
-  .rf-sub__index {
-    display: none;
-  }
-  .rf-sub__main {
-    padding-inline: 0;
-  }
-}
-
-/* ── 폰 ── */
-@container rf-page (max-width: 600px) {
-  .rf-sub__top > :last-child {
-    display: none;
-  }
-  .rf-sub__side {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--sp-4);
-  }
-  .rf-sub__photo {
-    width: min(100%, 180px);
-  }
-  .rf-sub__line {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 4px;
-    padding-block: 16px;
-  }
-  .rf-sub__k {
-    font-size: 0.8125rem;
-  }
-  .rf-sub__v {
-    font-size: 1rem;
-  }
-}
-
-/* ==========================================================
-   2-4 보정: 스크롤바 숨김 + 기록 크기·여백 균형
-   ========================================================== */
-
-/* 왼쪽 칸: 스크롤은 되지만 스크롤바는 안 보이게 */
-.rf-sub__side {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-.rf-sub__side::-webkit-scrollbar {
-  display: none;
-}
-
-@container rf-page (min-width: 901px) {
-  .rf-sub__side {
-    padding-right: 0;
-  }
-
-  /* 왼쪽 여백 = 오른쪽 여백 + 페이지 바깥 여백 → 눈으로 보기에 양쪽이 같게 */
-  .rf-sub__main {
-    padding-left: calc(var(--gutter) + clamp(0px, 4cqi, 4rem));
-    padding-right: clamp(0px, 3cqi, 3rem);
-  }
-  .rf-sub__main > * {
-    max-width: 32rem;
-  }
-
-  /* 기록 표: 한 단계 작게 */
-  .rf-sub__line {
-    grid-template-columns: clamp(7rem, 26%, 9.5rem) minmax(0, 1fr);
-    gap: var(--sp-3);
-    padding-block: 14px;
-  }
-  .rf-sub__k {
-    font-size: 0.8125rem;
-  }
-  .rf-sub__v {
-    font-size: 1rem;
-    line-height: 1.65;
-  }
-  .rf-sub__sechead b {
-    font-size: clamp(1.75rem, 2.6cqi, 2.25rem);
-  }
-  .rf-sub__sec {
-    margin-bottom: var(--sp-6);
-  }
-}
-
-/* ==========================================================
-   2-5-A: 정정(취소선) + 렌즈 문장 자리
-   ========================================================== */
-
-/* 예온이가 쓰고 지운 말 */
-.rf-sub__v del {
-  margin-right: 0.35em;
-  color: var(--ink-40);
-  text-decoration: line-through;
-  text-decoration-thickness: 1.5px;
-  text-decoration-color: var(--ink-60);
-}
-
-/* 렌즈 문장이 있는 줄: 오른쪽 끝에 옅은 ◌ */
-.rf-sub__line.has-lens {
-  position: relative;
-  padding-right: 1.75rem;
-}
-.rf-sub__mark {
-  position: absolute;
-  right: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  line-height: 1;
-  color: var(--ink-20);
-  pointer-events: none;
-}
-
-/* 겉 문장과 렌즈 문장을 같은 자리에 겹침 (렌즈 문장은 2-5-B 전까지 숨김) */
-.rf-sub__layers {
-  display: grid;
-}
-.rf-sub__face,
-.rf-sub__under {
-  grid-area: 1 / 1;
-}
-.rf-sub__under {
-  visibility: hidden;
-}
-
-/* ==========================================================
-   2-5-B 보정: 라벨 칸 폭 고정 → ◌ 줄과 다른 줄의 값 시작선 맞춤
-   ========================================================== */
-
-.rf-sub__line.has-lens {
-  padding-right: 0;
-}
-.rf-sub__mark {
-  right: -1.25rem;   /* 줄 바깥 여백에 표시 */
-}
-
-@container rf-page (min-width: 901px) {
-  .rf-sub__line {
-    grid-template-columns: 9.5rem minmax(0, 1fr);
-  }
-}
-@container rf-page (min-width: 601px) and (max-width: 900px) {
-  .rf-sub__line {
-    grid-template-columns: 9rem minmax(0, 1fr);
-  }
-}
-
-/* ==========================================================
-   2-5 보정: 왼쪽 칸 = 칸 안 스크롤 대신, 본문 스크롤에 맞춰 천천히 올라옴
-   ========================================================== */
-@container rf-page (min-width: 901px) {
-  .rf-sub__side {
-    max-height: none;
-    overflow: visible;
-    will-change: transform;
-  }
-}
-/* 창이 낮을 때도 같은 방식으로 (예전 '따라오지 않음' 규칙 해제) */
-@media (max-height: 560px) {
-  @container rf-page (min-width: 901px) {
-    .rf-sub__side {
-      position: sticky;
-    }
   }
 }

@@ -5,10 +5,15 @@ import { useAuth } from '../data/auth.js'
 import './admin.css'          // 입력칸·버튼 스타일 재사용
 import './subject.css'
 import Lens from '../components/Lens.jsx'
-import useSideDrift from '../components/useSideDrift.js'
+import { readStatus } from '../data/status.js'
 
 /* 검은 줄 안을 채우는 투명 글자: 실제 한글처럼 폭을 차지하고 줄바꿈됨 */
 const FILL = '가'
+
+/* ── 조절 손잡이: 06 마지막 흐린 줄 ──
+   FAINT_AT: 줄이 이만큼(0~1) 화면에 들어오면 떠오르기 시작
+   떠오르는 시간·대기 시간·진하기는 subject.css 맨 위 --faint-* */
+const FAINT_AT = 0.4
 
 function Bar({ n, label = 'Redacted', restricted = false }) {
   return (
@@ -71,7 +76,7 @@ function FaintLine({ line }) {
           io.disconnect()
         }
       },
-      { threshold: 1 },
+      { threshold: FAINT_AT },
     )
     io.observe(el)
     return () => io.disconnect()
@@ -167,28 +172,27 @@ function AccessPanel({ count, mode, onUnlock }) {
 
   return (
     <section id="rf-sub-access" className="rf-sub__access" aria-label="Restricted lines">
-      <p className="rf-label">(Restricted lines — {pad2(count)})</p>
+      <p className="rf-sub__accesshead">열람 제한 {count}줄</p>
 
       {mode === 'owner' && (
         <p className="rf-sub__accesstext">
-          Owner view — all restricted lines visible. Sealed entries hold no source text.
+          작성자 화면 — 열람 제한 줄이 모두 보임. 봉인된 줄은 원문이 없음.
         </p>
       )}
 
       {mode === 'granted' && (
         <p className="rf-sub__accesstext">
-          Clearance granted — {pad2(count)} line{count > 1 ? 's' : ''} declassified. Sealed
-          entries remain sealed.
+          열람 허가됨 — {count}줄이 열림. 봉인된 줄은 그대로 봉인됨.
         </p>
       )}
 
       {(mode === 'sealed' || mode === 'checking') && (
         <form onSubmit={submit} noValidate>
           <p className="rf-sub__accesstext">
-            Restricted lines are sealed. Enter the access code to declassify.
+            열람 제한 상태. 제한 해제를 위해 열람 코드를 입력할 것.
           </p>
           <label className="rf-field">
-            <span className="rf-label rf-field__label">(Access code)</span>
+            <span className="rf-label rf-field__label">(열람 코드)</span>
             <input
               className="rf-field__input"
               type="password"
@@ -208,7 +212,7 @@ function AccessPanel({ count, mode, onUnlock }) {
             className={`rf-btn${busy ? ' is-busy' : ''}`}
             disabled={busy || !code.trim()}
           >
-            <span>{busy ? 'Verifying…' : 'Declassify'}</span>
+            <span>{busy ? '확인 중…' : '열람'}</span>
             <span aria-hidden="true">→</span>
             <i className="rf-btn__progress" aria-hidden="true" />
           </button>
@@ -218,8 +222,8 @@ function AccessPanel({ count, mode, onUnlock }) {
             aria-live="polite"
           >
             {status === 'error'
-              ? `Access denied — code rejected · attempt ${pad2(attempts)}`
-              : 'All access attempts are logged.'}
+              ? `열람 거부 — 코드 불일치 · 시도 ${pad2(attempts)}회`
+              : '모든 열람 시도는 기록됨.'}
           </p>
         </form>
       )}
@@ -230,21 +234,17 @@ function AccessPanel({ count, mode, onUnlock }) {
 export default function SubjectProfile({ id }) {
   const s = SUBJECTS[id]
   const stats = useMemo(() => redactionStats(s), [s])
+  const status = readStatus(id)
   const { loading, user, owner } = useAuth()
   const userId = user?.id ?? null
-
   const [map, setMap] = useState(null)          // 열린 줄 { 키: 문장 }
   const [mode, setMode] = useState('checking')  // checking | sealed | granted | owner
   const [animate, setAnimate] = useState(false)
   const [photo, setPhoto] = useState(undefined) // undefined = 확인 중, null = 없음
   const [photoLoaded, setPhotoLoaded] = useState(false)
-
   const firstLockRef = useRef(null)
   const sectionRefs = useRef({})
   const mainRef = useRef(null)
-  const sideRef = useRef(null)
-  const gridRef = useRef(null)
-  useSideDrift(sideRef, gridRef)
   const [found, setFound] = useState(0)   // 렌즈로 찾은 개수
 
   /* 열리는 줄 번호 (R-01 ~) */
@@ -321,18 +321,16 @@ export default function SubjectProfile({ id }) {
 
   const jump = (no) =>
     sectionRefs.current[no]?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-
   const toAccess = () =>
     document.getElementById('rf-sub-access')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
 
-  const clearance = { checking: 'Checking…', sealed: 'None', granted: 'Granted', owner: 'Owner' }[mode]
+  const clearance = { checking: '확인 중…', sealed: '없음', granted: '허가됨', owner: '작성자' }[mode]
 
-  /* 머리 숫자: 0인 항목은 생략 */
-  const counters = [
-    stats.struck ? `Struck ${pad2(stats.struck)}` : null,
-    stats.sealed ? `Sealed ${pad2(stats.sealed)}` : null,
-    stats.locks ? `Restricted ${pad2(stats.locks)}` : null,
-    stats.locks ? `Clearance ${clearance}` : null,
+  /* 문서 상태: 0인 항목은 생략 */
+  const docState = [
+    stats.struck ? `정정 ${stats.struck}` : null,
+    stats.sealed ? `봉인 ${stats.sealed}` : null,
+    stats.locks ? `열람 제한 ${stats.locks}` : null,
   ].filter(Boolean)
 
   return (
@@ -344,29 +342,10 @@ export default function SubjectProfile({ id }) {
         <span className="rf-label">RF-01 / Subject file</span>
       </div>
       <h1 className="rf-display rf-sub__title">Subject {s.no}</h1>
-      <p className="rf-sub__name">
-        <b>{s.name}</b>
-        {s.hanja && <span className="rf-sub__hanja">{s.hanja}</span>}
-        <span className="rf-label rf-mono">{s.latin}</span>
-      </p>
 
-      <div className="rf-sub__bar">
-        <span className="rf-label">
-          {s.kind} · Recorder {s.recorder} / Observed {s.observed}
-        </span>
-        <span className="rf-sub__barend">
-          <span className="rf-label rf-mono">{counters.join(' · ')}</span>
-          {mode === 'sealed' && stats.locks > 0 && (
-            <button type="button" className="rf-label rf-sub__req" onClick={toAccess}>
-              Request access ↓
-            </button>
-          )}
-        </span>
-      </div>
-
-      <div ref={gridRef} className="rf-sub__grid">
-        {/* ── 왼쪽: 사진 + 표본 정보 ── */}
-        <aside ref={sideRef} className="rf-sub__side">
+      {/* ── 노션식 문서 한 장 ── */}
+      <article ref={mainRef} className="rf-sub__sheet">
+        <header className="rf-sub__head">
           <figure className="rf-sub__photo">
             <div
               className={`rf-sub__plate${photo ? '' : ' is-empty'}${photoLoaded ? ' is-loaded' : ''}`}
@@ -384,128 +363,132 @@ export default function SubjectProfile({ id }) {
                   onError={() => setPhotoLoaded(true)}
                 />
               )}
-              {photo === null && (
-                <span className="rf-sub__nophoto">
-                  Photograph
-                  <br />— not on file
-                </span>
-              )}
-              <span className="rf-sub__ptag">{s.code}</span>
+              {photo === null && <span className="rf-sub__nophoto">사진 없음</span>}
               <Corners />
             </div>
-            <figcaption className="rf-label rf-mono rf-sub__cap">
-              Fig. {s.no} — {photo ? 'On file' : photo === null ? 'Not on file' : '··'}
-            </figcaption>
+            <figcaption className="rf-sub__cap rf-mono">Fig. {s.no}</figcaption>
           </figure>
 
-          <ul className="rf-spec">
-            <li>
-              <span className="rf-label">Code</span>
-              <span className="rf-spec__value rf-mono">{s.code}</span>
-            </li>
-            <li>
-              <span className="rf-label">Record</span>
-              <span className="rf-spec__value rf-mono">{s.kind}</span>
-            </li>
-            <li>
-              <span className="rf-label">Recorder / Observed</span>
-              <span className="rf-spec__value rf-mono">
-                {s.recorder} / {s.observed}
-              </span>
-            </li>
-            {stats.struck > 0 && (
-              <li>
-                <span className="rf-label">Struck</span>
-                <span className="rf-spec__value rf-mono">{pad2(stats.struck)}</span>
-              </li>
-            )}
-            {stats.lenses > 0 && (
-              <li>
-                <span className="rf-label">Anomalies</span>
-                <span className="rf-spec__value rf-mono">
-                  {pad2(found)} / {pad2(stats.lenses)}
-                </span>
-              </li>
-            )}
-            {stats.sealed > 0 && (
-              <li>
-                <span className="rf-label">Sealed</span>
-                <span className="rf-spec__value rf-mono">{pad2(stats.sealed)}</span>
-              </li>
-            )}
-            {stats.locks > 0 && (
-              <>
-                <li>
-                  <span className="rf-label">Restricted</span>
-                  <span className="rf-spec__value rf-mono">{pad2(stats.locks)}</span>
-                </li>
-                <li>
-                  <span className="rf-label">Clearance</span>
-                  <span className="rf-spec__value rf-mono">{clearance}</span>
-                </li>
-              </>
-            )}
-          </ul>
-
-          {stats.lenses > 0 && (
-            <p className="rf-label rf-sub__hint">
-              ◌ Inspect with lens —{' '}
-              <span className="rf-sub__hint-pc">hover</span>
-              <span className="rf-sub__hint-touch">long-press</span>
+          <div className="rf-sub__who">
+            <p className="rf-sub__kind rf-mono">
+              {s.code} · {s.kindKo}
             </p>
+            <p className="rf-sub__name">{s.name}</p>
+            <p className="rf-sub__alt">
+              {s.hanja && <span>{s.hanja}</span>}
+              <span>{s.latin}</span>
+            </p>
+          </div>
+        </header>
+
+        {/* 속성표 */}
+        <dl className="rf-sub__props">
+          <div>
+            <dt>상태</dt>
+            <dd>
+              <span className={`rf-sub__chip rf-sub__chip--${id}`}>{status.label}</span>
+              <span className="rf-sub__chipnote">{status.note}</span>
+            </dd>
+          </div>
+          <div>
+            <dt>기록자</dt>
+            <dd>
+              {s.recorder} 서예온{s.recorder === s.observed ? ' (본인)' : ''}
+            </dd>
+          </div>
+          {docState.length > 0 && (
+            <div>
+              <dt>문서 상태</dt>
+              <dd>{docState.join(' · ')}</dd>
+            </div>
           )}
-
-          <nav className="rf-sub__index" aria-label="Sections">
-            {s.sections.map((sec) => (
-              <button key={sec.no} type="button" className="rf-label" onClick={() => jump(sec.no)}>
-                <span className="rf-mono">{sec.no}</span> {sec.title}
-              </button>
-            ))}
-          </nav>
-        </aside>
-
-        {/* ── 오른쪽: 기록 ── */}
-        <div ref={mainRef} className="rf-sub__main">
-          {s.sections.map((sec) => (
-            <section
-              key={sec.no}
-              ref={(el) => (sectionRefs.current[sec.no] = el)}
-              className="rf-sub__sec"
-              aria-label={`${sec.no} ${sec.title}`}
-            >
-              <header className="rf-sub__sechead">
-                <b>{sec.no}</b>
-                <span className="rf-label">{sec.title}</span>
-              </header>
-
-              <div className="rf-sub__lines">
-                {sec.lines.map((line, i) =>
-                  line.lock ? (
-                    <LockLine
-                      key={line.lock}
-                      line={line}
-                      no={lockNo[line.lock]}
-                      text={map?.[line.lock]}
-                      animate={animate}
-                      firstRef={firstLockRef}
-                    />
-                  ) : (
-                    <Line key={i} line={line} />
-                  ),
+          {stats.lenses > 0 && (
+            <div>
+              <dt>겹친 문장</dt>
+              <dd>
+                <span className="rf-mono">
+                  {found} / {stats.lenses}
+                </span>{' '}
+                찾음
+              </dd>
+            </div>
+          )}
+          {stats.locks > 0 && (
+            <div>
+              <dt>열람 권한</dt>
+              <dd>
+                {clearance}
+                {mode === 'sealed' && (
+                  <button type="button" className="rf-sub__req" onClick={toAccess}>
+                    코드 입력 ↓
+                  </button>
                 )}
-              </div>
-            </section>
+              </dd>
+            </div>
+          )}
+        </dl>
+
+        {stats.lenses > 0 && (
+          <p className="rf-sub__callout rf-sub__hint">
+            <span>
+              <i className="rf-sub__ring" aria-hidden="true" /> 표시가 있는 줄은
+              렌즈로 다시 볼 수 있음 —{' '}
+              <span className="rf-sub__hint-pc">마우스를 올려 보세요.</span>
+              <span className="rf-sub__hint-touch">길게 눌러 보세요.</span>
+            </span>
+          </p>
+        )}
+
+        {/* 목차 */}
+        <nav className="rf-sub__toc" aria-label="목차">
+          {s.sections.map((sec) => (
+            <button key={sec.no} type="button" onClick={() => jump(sec.no)}>
+              <span className="rf-mono">{sec.no}</span>
+              {sec.title}
+            </button>
           ))}
+        </nav>
 
-          <footer className="rf-sub__sign">
-            {s.signature.map((t) => (
-              <p key={t} className="rf-label">{t}</p>
-            ))}
-          </footer>
+        {/* 섹션 */}
+        {s.sections.map((sec) => (
+          <section
+            key={sec.no}
+            ref={(el) => (sectionRefs.current[sec.no] = el)}
+            className="rf-sub__sec"
+            aria-labelledby={`sub-${id}-${sec.no}`}
+          >
+            <h2 id={`sub-${id}-${sec.no}`} className="rf-sub__sechead">
+              <span className="rf-mono">{sec.no}</span>
+              {sec.title}
+            </h2>
 
-          {stats.locks > 0 && <AccessPanel count={stats.locks} mode={mode} onUnlock={onUnlock} />}
-        </div>
-      </div>
+            <div className="rf-sub__lines">
+              {sec.lines.map((line, i) =>
+                line.lock ? (
+                  <LockLine
+                    key={line.lock}
+                    line={line}
+                    no={lockNo[line.lock]}
+                    text={map?.[line.lock]}
+                    animate={animate}
+                    firstRef={firstLockRef}
+                  />
+                ) : (
+                  <Line key={i} line={line} />
+                ),
+              )}
+            </div>
+          </section>
+        ))}
+
+        <footer className="rf-sub__sign">
+          {s.signature.map((t) => (
+            <p key={t}>{t}</p>
+          ))}
+        </footer>
+
+        {stats.locks > 0 && <AccessPanel count={stats.locks} mode={mode} onUnlock={onUnlock} />}
+      </article>
       {stats.lenses > 0 && <Lens rootRef={mainRef} id={id} onFound={setFound} />}
     </main>
   )
