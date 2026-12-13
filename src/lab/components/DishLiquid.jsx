@@ -434,10 +434,11 @@ export default function DishLiquid({ onHover, active = true }) {
       if (!e.relatedTarget) mouse.target = 0
     }
 
-    /* 폰: 액체는 손가락에 밀리지 않고, 누른 곳이 어느 액체인지만 봄 → 상태 칩
-       (누르고 있는 동안 + 뗀 뒤 1.8초 유지) */
+    /* 폰: 액체는 손가락에 밀리지 않고, 누른 곳이 어느 액체인지만 봄 → 상태 칩.
+       손을 떼면 판정은 바로 끝나고, 이미 뜬 칩만 1.8초 남았다가 닫힘
+       (그 사이 액체가 옛 자리로 흘러와도 새 칩이 뜨지 않음) */
     const touch = { on: false, x: 0, y: 0 }
-    let touchTimer = 0
+    let holdUntil = 0
     const touchAt = (e) => {
       const r = box.getBoundingClientRect()
       touch.x = e.clientX - r.left
@@ -449,7 +450,7 @@ export default function DishLiquid({ onHover, active = true }) {
       if (e.type === 'pointerdown') {
         // 시트·링크·버튼을 누른 건 액체 터치가 아님
         if (e.target.closest?.('.rf-panel, a, button, input, textarea')) return
-        clearTimeout(touchTimer)
+        holdUntil = 0
         touchAt(e)
         return
       }
@@ -457,12 +458,10 @@ export default function DishLiquid({ onHover, active = true }) {
         if (touch.on) touchAt(e)
         return
       }
-      // pointerup / pointercancel
+      // pointerup / pointercancel: 판정은 지금 끝, 떠 있는 칩만 잠깐 유지
       if (!touch.on) return
-      clearTimeout(touchTimer)
-      touchTimer = setTimeout(() => {
-        touch.on = false
-      }, 1800)
+      touch.on = false
+      holdUntil = performance.now() + 1800
     }
 
     /* ── 커서가 어느 액체 위에 있는지 (이비 방울이 먼저) ── */
@@ -474,6 +473,7 @@ export default function DishLiquid({ onHover, active = true }) {
     }
     const checkHover = () => {
       // 인트로 중에는 판정 안 함 (칩·패널 상태가 인트로 위로 튀어나오지 않게)
+      if (!touch.on && performance.now() < holdUntil) return   // 뗀 뒤 칩 유지 중
       const p = touch.on ? touch : mouse.target >= 1 ? mouse : null
       if (!p || !activeRef.current || introOn()) return setHovered(null)
       const W = box.clientWidth
@@ -631,7 +631,6 @@ export default function DishLiquid({ onHover, active = true }) {
       document.removeEventListener('mouseout', onOut)
       for (const t of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'])
         window.removeEventListener(t, onTouch)
-      clearTimeout(touchTimer)
       if (hovered) hoverRef.current?.(null)
       texture.dispose()
       geometry.dispose()

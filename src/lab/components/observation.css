@@ -81,8 +81,8 @@
 .rf-panel {
   position: fixed;
   z-index: 7900;   /* 페이지 내용 위, 전체 인덱스(7950)·메뉴바(7990)·HUD(8000) 아래 */
-  /* 위쪽은 눈금자 두께만큼 더 띄움 (아래는 눈금이 없어 여유로워 보이므로 위아래를 눈으로 맞춤) */
-  top: calc(var(--panel-gap) + var(--hud-ruler, 8px));
+  /* 위쪽은 눈금자가 있어 좁아 보이므로 아주 조금 더 띄움 */
+  top: calc(var(--panel-gap) + 4px);
   right: var(--panel-gap);
   bottom: var(--panel-gap);
   width: var(--panel-w);
