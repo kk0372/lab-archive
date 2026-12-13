@@ -21,11 +21,13 @@ export const PAGES = [
 ]
 
 const isAdmin = (path) => path.startsWith('/admin')
-/* 전환 방식: 관찰 틀 안끼리는 초점 흐림(focus), 관리 화면이 끼면 예전 막 덮기(curtain) */
-const modeFor = (from, to) => (isAdmin(from) || isAdmin(to) ? 'curtain' : 'focus')
+/* 전환은 모두 초점 흐림 (관리 화면 포함, 2026-12-13 통일).
+   관찰 틀(접시·패널)이 생기거나 없어지는 이동이면 틀도 같이 흐려지며 사라지거나 나타남 */
+const shellChange = (from, to) =>
+  isAdmin(from) === isAdmin(to) ? null : isAdmin(to) ? 'leave' : 'enter'
 
-const COVER_MS = 420   // 막이 덮는 시간 (layout.css의 rf-transit-in과 같게)
-const REVEAL_MS = 520  // 막이 걷히는 시간 (layout.css의 rf-transit-out과 같게)
+const COVER_MS = 420   // 초점이 풀리는 시간 (layout.css의 rf-defocus와 같게)
+const REVEAL_MS = 520  // 초점이 맞는 시간 (layout.css의 rf-refocus와 같게)
 /* 뒤로·앞으로 가기: 브라우저가 주소를 먼저 바꿔서 '흐려지기' 단계를 할 틈이 없음
    → 완전히 흐린 상태에서 시작해 메뉴 전환 전체 길이(COVER+REVEAL)만큼 천천히 맞춤 (layout.css rf-refocus-pop) */
 const POP_MS = COVER_MS + REVEAL_MS
@@ -75,7 +77,7 @@ export default function Layout() {
   const [phase, setPhase] = useState('idle') // idle | cover | reveal
   const [label, setLabel] = useState('')
   const [seq, setSeq] = useState(0)
-  const [mode, setMode] = useState('focus') // focus | curtain
+  const [frame, setFrame] = useState(null)   // 관찰 틀: leave(관리 화면으로) | enter(관리 화면에서) | null
   const [pop, setPop] = useState(false)       // 뒤로·앞으로 가기로 온 전환인지
 
   const pathRef = useRef(location.pathname)
@@ -85,7 +87,7 @@ export default function Layout() {
 
   pathRef.current = location.pathname
 
-  /* 링크 클릭 → 막 덮기 → 페이지 이동 */
+  /* 링크 클릭 → 초점 풀기 → 페이지 이동 */
   const go = useCallback(
     (to) => {
       const target = to.split('?')[0].split('#')[0]
@@ -98,7 +100,7 @@ export default function Layout() {
       }
 
       busy.current = true
-      setMode(modeFor(pathRef.current, target))
+      setFrame(shellChange(pathRef.current, target))
       setLabel(labelFor(target))
       setPhase('cover')
       setSeq((n) => n + 1)
@@ -107,7 +109,7 @@ export default function Layout() {
     [navigate],
   )
 
-  /* 주소가 바뀌면: 맨 위로 + 막 걷기 (뒤로 가기도 여기로 옴) */
+  /* 주소가 바뀌면: 맨 위로 + 초점 맞추기 (뒤로 가기도 여기로 옴) */
   useEffect(() => {
     if (prevPath.current === location.pathname) return
     const from = prevPath.current
@@ -122,10 +124,9 @@ export default function Layout() {
       return
     }
 
-    const nextMode = modeFor(from, location.pathname)   // 뒤로 가기도 같은 규칙
-    const isPop = !viaLink && nextMode === 'focus'
+    const isPop = !viaLink
     busy.current = true
-    setMode(nextMode)
+    setFrame(shellChange(from, location.pathname))
     setPop(isPop)
     setLabel(labelFor(location.pathname))
     setPhase('reveal')
@@ -133,6 +134,7 @@ export default function Layout() {
     const t = setTimeout(() => {
       setPhase('idle')
       setPop(false)
+      setFrame(null)
       busy.current = false
     }, isPop ? POP_MS : REVEAL_MS)
     return () => clearTimeout(t)
@@ -150,11 +152,13 @@ export default function Layout() {
   /* 초점 흐림 전환: html 클래스로 페이지(.rf-page)와 접시를 흐렸다가 다시 맞춤 (layout.css) */
   useEffect(() => {
     const html = document.documentElement
-    const on = mode === 'focus' && phase !== 'idle'
+    const on = phase !== 'idle'
     html.classList.toggle('rf-focus-cover', on && phase === 'cover')
     html.classList.toggle('rf-focus-reveal', on && phase === 'reveal')
     html.classList.toggle('rf-focus-pop', on && phase === 'reveal' && pop)
-  }, [mode, phase, seq, pop])
+    html.classList.toggle('rf-frame-leave', on && phase === 'cover' && frame === 'leave')
+    html.classList.toggle('rf-frame-enter', on && phase === 'reveal' && frame === 'enter')
+  }, [frame, phase, seq, pop])
 
   useEffect(() => () => clearTimeout(coverTimer.current), [])
   useEffect(() => startSmoothScroll(), [])
@@ -176,22 +180,13 @@ export default function Layout() {
         <Outlet />
       </div>
 
-      {phase !== 'idle' && mode === 'focus' && (
+      {phase !== 'idle' && (
         <div key={seq} className={`rf-refocus is-${phase}${pop ? ' is-pop' : ''}`} aria-hidden="true">
           <span>(Refocus) ×40</span>
           <b>→ {label}</b>
         </div>
       )}
 
-      {phase !== 'idle' && mode === 'curtain' && (
-        <div key={seq} className={`rf-transit is-${phase}`} aria-hidden="true">
-          <span className="rf-transit__line" />
-          <div className="rf-transit__label">
-            <span>(Transfer)</span>
-            <b>→ {label}</b>
-          </div>
-        </div>
-      )}
     </TransitionContext.Provider>
   )
 }
