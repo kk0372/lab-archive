@@ -142,7 +142,7 @@ api.js 주요 함수: `fetchStubs, fetchPosts, fetchSection, fetchPost, unlockCl
     - ⚠️ 리디자인 때 준비할 것: 상태 문구를 컴포넌트에 직접 쓰지 말고 **작은 상태 표(데이터) 하나**에서 읽게 만들 것. 그래야 2-7에서는 표에 드문 경우만 추가하면 됨
     - 디자인 참고: Figma `RAINFROG_01 — Redesign` 파일의 `v2 State — Hover S-01` 프레임
 - 🔄 **리디자인 (branch `redesign`, 2026-12-12 시작)**: 관찰 화면(전체) + 오른쪽 유리 패널. 제미니 작업은 `git stash`의 `gemini-redesign`에 보관
-  - 단계: ✅ STEP 1 뼈대(`ObsPanel.jsx`, `observation.css`) · ✅ STEP 2 HUD 재배치(`html.rf-shell`, REC·×40·축척·DAY) · ✅ STEP 3 접시 액체 (3-A 둥근 벽·바닥 격자 `DishLiquid.jsx` · 3-B 낮은 액체 질감·느린 속도·접시 크기에 맞는 격자) · ✅ STEP 4 hover 상태값 (상태 표 `data/status.js`, 칩 `StatusChip.jsx`, 판정은 `DishLiquid.jsx`의 liquidAt) · 🔄 STEP 5 모든 페이지 틀 (✅ 5-A 공통 틀 `ObsShell.jsx`를 Layout으로, 관리 화면 제외 · ✅ 5-B 페이지가 패널 뺀 폭 기준으로 배치 (`@container rf-page`, 글자 크기 `cqi`) · ✅ 5-C 초점 흐림 전환 (`html.rf-focus-cover/reveal`, layout.css. 관리 화면이 끼면 예전 막 덮기) · ✅ 5-D Visual 정리: 회녹색 덮개(`--specimen-tint`, 폰은 화면 가운데 카드만 색) · 목록용 작은 그림 `thumb/<원본 경로>.webp` (올릴 때 자동, 기존 그림은 관리 화면 Visual 목록의 `Rebuild thumbnails` 버튼. 없으면 원본으로 대신 보임)) · 🔄 STEP 6 폰·정리 (🔄 6-A 낮은 창: 이름·상태값 칸은 고정, 샘플 목록만 줄어들고 그래도 모자라면 목록 안에서 스크롤 · ⬜ 6-B 폰 시트 패널 · ⬜ 6-C 인트로 · ⬜ 6-D 안 쓰는 파일 정리) · ⬜ STEP 7 Research logs 통합 · ⬜ 나중: 학회 홈페이지
+  - 단계: ✅ STEP 1 뼈대(`ObsPanel.jsx`, `observation.css`) · ✅ STEP 2 HUD 재배치(`html.rf-shell`, REC·×40·축척·DAY) · ✅ STEP 3 접시 액체 (3-A 둥근 벽·바닥 격자 `DishLiquid.jsx` · 3-B 낮은 액체 질감·느린 속도·접시 크기에 맞는 격자) · ✅ STEP 4 hover 상태값 (상태 표 `data/status.js`, 칩 `StatusChip.jsx`, 판정은 `DishLiquid.jsx`의 liquidAt) · 🔄 STEP 5 모든 페이지 틀 (✅ 5-A 공통 틀 `ObsShell.jsx`를 Layout으로, 관리 화면 제외 · ✅ 5-B 페이지가 패널 뺀 폭 기준으로 배치 (`@container rf-page`, 글자 크기 `cqi`) · ✅ 5-C 초점 흐림 전환 (`html.rf-focus-cover/reveal`, layout.css. 관리 화면이 끼면 예전 막 덮기) · ✅ 5-D Visual 정리: 회녹색 덮개(`--specimen-tint`, 폰은 화면 가운데 카드만 색) · 목록용 작은 그림 `thumb/<원본 경로>.webp` (올릴 때 자동, 기존 그림은 관리 화면 Visual 목록의 `Rebuild thumbnails` 버튼. 없으면 원본으로 대신 보임)) · 🔄 STEP 6 폰·정리 (✅ 6-A 낮은 창: 이름·상태값 칸은 고정, 샘플 목록만 줄어들고 그래도 모자라면 목록 안에서 스크롤 · ✅ 6-B 폰 시트 패널 (≤820px: 패널이 아래 시트, 접힘=이름 줄·펼침=목차+상태값, 모든 페이지. 위쪽 Index 버튼은 관찰 틀에서 숨김. HUD 아래 상태값은 시트 위로 올림) · ⬜ 6-C 인트로 · ⬜ 6-D 안 쓰는 파일 정리) · ⬜ STEP 7 Research logs 통합 · ⬜ 나중: 학회 홈페이지
     - STEP 7 Research logs 통합 (2026-12-13 결정, 시작 전에 남은 결정을 한 번 더 물어볼 것)
       - DAY 기록이 축. 기록마다 `[글 로그]` `[메모]` 첨부 버튼 → 누르면 열림. 목록 위 필터에 `글 로그만 · 메모만`. 날과 상관없는 메모는 날짜만 있는 빈 기록에 붙임
       - 잠금: 글마다 다른 비밀번호, 공통 코드로는 안 열림 (서버 RPC 확인, `unlock_classified`와 같은 방식). 힌트는 선택 칸(비우면 안 보임). 제목 보임/검은 줄은 글마다 선택
@@ -151,6 +151,7 @@ api.js 주요 함수: `fetchStubs, fetchPosts, fetchSection, fetchPost, unlockCl
       - 기존 Chronicles 글(36번 포함)을 Logs 첨부로 옮김 → 패널의 Chronicles 칸은 `↗` 외부 링크 자리
       - 나중: Chronicles 자리를 학회 홈페이지(게시판·공지·협력사 배너·info)로, 다른 사이트가 열리는 느낌
     - 커서 느낌은 STEP 3(e407a93) 버전으로 되돌림 (2026-12-13, 사용자 결정): 커서 원 안 비우기 없음. 칩은 커서 '점'이 액체 안일 때만, 이비는 닿으면 커서 밑에 머묾
+    - 나중에: 폰 시트를 손가락으로 끌어 올리기 (손잡이 모양이 끌기를 기대하게 함. 지금은 누르기로만 열림)
     - (해결됨 6-A) STEP 6 할 일: 창 높이가 낮으면 패널의 OBS / S-01·S-02 칸이 패널 밑으로 넘침 → 상태값 칸은 항상 패널 안에 남게 (샘플 목록 쪽이 줄어들도록). 작은 화면에서 HUD 아래 글씨가 빡빡한 건 감수
   - **결정 (2026-12-12): 패널은 모든 페이지에 남김 (B안).** 메뉴를 누르면 패널은 그대로, 관찰 화면 안에서 페이지가 열림. 기존 페이지들은 관찰 화면 폭에 맞게 전부 다시 배치해야 함 (STEP 5). 5-A부터 `/admin`만 빼고 모든 페이지가 shell (`html.rf-shell`, 메인은 `rf-shell-home`도)
   - 규칙: 페이지 CSS의 너비 분기는 `@media (max-width)` 말고 **`@container rf-page (max-width)`**, 크기는 `vw` 말고 **`cqi`** (패널을 뺀 실제 폭 기준). `admin.css`·`editor.css`는 관리 화면이라 예외

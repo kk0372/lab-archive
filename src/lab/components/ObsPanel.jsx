@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { PAGES, TLink } from '../Layout.jsx'
 import { useCounts, countLabel } from '../data/api.js'
 import { STATUS } from '../data/status.js'
@@ -31,8 +32,40 @@ const SUBJECT_IDS = ['yeon', 'evie']
 export default function ObsPanel({ selected = null, hover = null }) {
   const counts = useCounts()
 
+  /* 폰: 아래에서 올라오는 시트. 접힘(이름 줄만) ↔ 펼침 (PC에서는 안 씀) */
+  const [open, setOpen] = useState(false)
+  useEffect(() => setOpen(false), [selected])   // 페이지가 바뀌면 접음
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e) => e.key === 'Escape' && setOpen(false)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open])
+
+  const here = PAGES.find((p) => p.path === selected)
+  const hereName = here ? itemOf(here, counts).name : 'Observation'
+
   return (
-    <aside className="rf-panel" aria-label="Observation archive">
+    <>
+    <aside className={`rf-panel${open ? ' is-open' : ''}`} aria-label="Observation archive">
+      {/* 폰 시트 손잡이 줄 (PC에서는 숨김) */}
+      <button
+        type="button"
+        className="rf-panel__peek"
+        aria-expanded={open}
+        aria-controls="rf-panel-body"
+        onClick={() => setOpen((v) => !v)}
+      >
+        <span className="rf-panel__peektitle">RAINFROG_01</span>
+        <span className="rf-panel__peekhere rf-mono">
+          {here ? `${here.no} ${hereName}` : `OBS. ${obsNo()}`}
+        </span>
+        <span className="rf-panel__peekword rf-mono">
+          {open ? 'Close' : `Index (${String(PAGES.length).padStart(2, '0')})`}
+        </span>
+      </button>
+
+      <div className="rf-panel__body" id="rf-panel-body">
       {/* 이름 */}
       <header className="rf-panel__zone rf-panel__head">
         <h1 className="rf-panel__title">RAINFROG_01</h1>
@@ -54,6 +87,7 @@ export default function ObsPanel({ selected = null, hover = null }) {
                   to={p.path}
                   className={`rf-sample${on ? ' is-selected' : ''}`}
                   aria-current={on ? 'page' : undefined}
+                  onClick={() => setOpen(false)}
                 >
                   <span className="rf-sample__no rf-mono">{p.no}</span>
                   <span className="rf-sample__name">{name}</span>
@@ -92,6 +126,11 @@ export default function ObsPanel({ selected = null, hover = null }) {
           })}
         </ul>
       </footer>
+      </div>
     </aside>
+
+    {/* 폰: 펼쳤을 때 뒤를 살짝 덮고, 누르면 접힘 */}
+    {open && <div className="rf-sheet-veil" onClick={() => setOpen(false)} aria-hidden="true" />}
+    </>
   )
 }
