@@ -69,12 +69,14 @@ create policy "posts_delete_owner"
   using ((select public.is_owner()));
 -- 3) Storage (images 버킷)
 drop policy if exists "images_read_all" on storage.objects;
+drop policy if exists "images_read_owner" on storage.objects;
 drop policy if exists "images_insert_owner" on storage.objects;
 drop policy if exists "images_update_owner" on storage.objects;
 drop policy if exists "images_delete_owner" on storage.objects;
-create policy "images_read_all"
-  on storage.objects for select to anon, authenticated
-  using (bucket_id = 'images');
+-- 목록 조회(list)는 주인만. 버킷이 public이라 이미지 URL 표시는 이 정책 없이도 됨
+create policy "images_read_owner"
+  on storage.objects for select to authenticated
+  using (bucket_id = 'images' and (select public.is_owner()));
 create policy "images_insert_owner"
   on storage.objects for insert to authenticated
   with check (bucket_id = 'images' and (select public.is_owner()));
