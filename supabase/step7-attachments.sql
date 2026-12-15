@@ -111,6 +111,10 @@ declare
   -- 코드 확인은 한 번만 (bcrypt는 느려서 줄마다 하면 안 됨)
   wide boolean := owner or private.common_code_ok(code);
 begin
+  -- 틀린 코드엔 unlock_* 처럼 0.8초 대기 (대입 속도 늦추기)
+  if code is not null and not wide then
+    perform pg_sleep(0.8);
+  end if;
   return query
     select a.id, a.log_id, a.kind, a.sort,
            case when a.title_hidden and not owner then ''::text else a.title end,
